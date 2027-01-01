@@ -13,6 +13,8 @@ Vagy nyisd meg az `index.html` fájlt egy friss böngészőben. Telepíteni nem 
 - **Billentyűzet:** nyilak vagy WASD, R újraindítás, P vagy Esc szünet
 - **Telefon:** nyílgombok a képernyő alján, vagy húzd az ujjad a pályán
 
+Egy nyomás elég: a kerék addig megy, amíg másik irányt nem adsz, vagy a pálya széléhez nem ér.
+
 ## Szabályok
 
 - Ha a vágás széltől szélig ér, leesik az a darab, amelyiken nincs cseresznye.

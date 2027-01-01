@@ -61,7 +61,7 @@ Egy perced van 80%-ot leszelni. Ha a cseresznye a félkész vágáshoz ér, vég
     <button id="go">Indulhat</button>
     <button id="first" hidden>Kezdés az 1. szintről</button>
     <button id="snd" aria-pressed="true">Hang: be</button>
-    <small id="cs">Nyilak a billentyűzeten vagy lent, vagy húzd az ujjad a pályán.</small>
+    <small id="cs">Nyilak a billentyűzeten vagy lent, vagy húzd az ujjad a pályán. A kerék addig megy, amíg másik irányt nem adsz.</small>
   </div>
 </main>
 <style>
@@ -89,7 +89,7 @@ const cv=$('c'), g=cv.getContext('2d'), calm=matchMedia('(prefers-reduced-motion
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('derelye-'+k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem('derelye-'+k,JSON.stringify(v))}catch{}};
 let level=load('level',1), best=load('best',{}), sound=load('sound',true);
-let TOTAL=1, grid, cut, balls, nuts, k, trail, held=[], queued=-1, state='ready', time=0, cuts=0, pieces=[], boom=null, next=null;
+let TOTAL=1, grid, cut, balls, nuts, k, trail, queue=[], state='ready', time=0, cuts=0, pieces=[], boom=null, next=null;
 let S=10, dpr=1, tex, layer;
 const at=(x,y)=>grid[y*W+x];
 
@@ -138,8 +138,8 @@ const reset=()=>{
     for(let d=0;d<9;d++)grid[(y-1+Math.floor(d/3))*W+x-1+d%3]=NUT;
   }
   TOTAL=(W-2)*(H-2)-9*nuts.length;
-  k={x:W>>1,y:H-1,nx:W>>1,ny:H-1,p:0,dir:0,moving:false};
-  trail=[];held=[];queued=-1;cut=0;time=0;cuts=0;pieces=[];boom=null;
+  k={x:W>>1,y:H-1,nx:W>>1,ny:H-1,p:0,dir:0,moving:false,go:false};
+  trail=[];queue=[];cut=0;time=0;cuts=0;pieces=[];boom=null;
   paintLayer();hud();
 };
 const pct=()=>Math.floor(cut/TOTAL*100);
@@ -159,11 +159,10 @@ const clock=()=>{
 const choose=()=>{
   const drawing=trail.length>0;
   const free=d=>{const x=k.x+DX[d],y=k.y+DY[d];return d>=0&&x>=0&&y>=0&&x<W&&y<H&&at(x,y)!==LINE&&(drawing||at(x,y)!==NUT)};
-  const want=queued>=0?queued:held.length?held[held.length-1]:-1;
-  queued=-1;
   let d=-1;
-  if(want>=0&&free(want))d=want;
-  else if(drawing&&free(k.dir))d=k.dir;
+  while(d<0&&queue.length){const q=queue.shift();if(free(q))d=q}   // új irány; ami felé nem mehet, azt kihagyja
+  if(d<0&&k.go&&free(k.dir))d=k.dir;                               // különben megy tovább egyenesen
+  k.go=d>=0;
   if(d<0){
     k.moving=false;
     if(drawing&&![0,1,2,3].some(free))lose('Bezártad magad a saját vágásodba.',{x:k.x+.5,y:k.y+.5});
@@ -187,7 +186,7 @@ const close=()=>{
   const off=[];
   for(let i=0;i<W*H;i++)if(grid[i]===LINE||(grid[i]===0&&!seen[i])){off.push(i);grid[i]=CUT}
   for(const n of nuts){n.bare=true;for(let y=-2;y<3;y++)for(let x=-2;x<3;x++)if(at(n.x+x,n.y+y)===0)n.bare=false}
-  cut+=off.length;cuts++;trail=[];held=[];queued=-1;
+  cut+=off.length;cuts++;trail=[];
   dropPiece(off);paintLayer();hud();beep(300,900,.16);
   if(cut/TOTAL*100>=GOAL)win();
 };
@@ -233,7 +232,7 @@ const step=dt=>{
 /* állapotok */
 // a pálya fölötti kártya (kezdés, szünet, győzelem, vége)
 const card=(t,p,b,s,f,first)=>{$('first').hidden=!first||level<2;$('ct').textContent=t;$('cp').textContent=p;$('go').textContent=b;$('cs').textContent=s;next=f;$('card').hidden=false;$('pause').disabled=true;$('again').disabled=state!=='pause'};
-const play=()=>{state='play';$('card').hidden=true;$('pause').disabled=$('again').disabled=false;document.activeElement?.blur();held=[];queued=-1};
+const play=()=>{state='play';$('card').hidden=true;$('pause').disabled=$('again').disabled=false;document.activeElement?.blur();queue=[]};
 const secs=t=>t.toFixed(1).replace('.',',')+' mp';
 // győzelem: rekord mentése, következő szint
 const win=()=>{
@@ -259,9 +258,8 @@ $('snd').onclick=()=>{sound=!sound;save('sound',sound);sndText();beep(500,700,.1
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 
 /* irányítás */
-// irány lenyomása és elengedése (0 fel, 1 jobbra, 2 le, 3 balra)
-const press=d=>{held=held.filter(h=>h!==d);held.push(d);queued=d};
-const release=d=>{held=held.filter(h=>h!==d)};
+// új irány kérése (0 fel, 1 jobbra, 2 le, 3 balra); a kerék addig megy arra, amíg másikat nem kap
+const press=d=>{queue.push(d);if(queue.length>2)queue.shift()};
 const KEYS={ArrowUp:0,ArrowRight:1,ArrowDown:2,ArrowLeft:3,w:0,d:1,s:2,a:3};
 const key=e=>KEYS[e.key]??KEYS[e.key.toLowerCase()];
 addEventListener('keydown',e=>{
@@ -271,10 +269,8 @@ addEventListener('keydown',e=>{
   else if((e.key==='r'||e.key==='R')&&!e.repeat&&!e.ctrlKey&&!e.metaKey)restart();
   else if((e.key==='Enter'||e.key===' ')&&!e.repeat&&!$('card').hidden&&e.target.tagName!=='BUTTON'){e.preventDefault();$('go').click()}
 });
-addEventListener('keyup',e=>{const d=key(e);if(d!==undefined)release(d)});
-addEventListener('blur',()=>{held=[]});
 document.querySelectorAll('#pad button').forEach(b=>{
-  const d=+b.dataset.d, up=()=>{b.classList.remove('on');release(d)};
+  const d=+b.dataset.d, up=()=>{b.classList.remove('on')};
   b.addEventListener('pointerdown',e=>{e.preventDefault();b.classList.add('on');if(state==='play')press(d)});
   b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);
   b.addEventListener('contextmenu',e=>e.preventDefault());
@@ -285,9 +281,9 @@ $('stage').addEventListener('pointermove',e=>{
   if(!sw||e.pointerId!==sw.id)return;
   const dx=e.clientX-sw.x,dy=e.clientY-sw.y;if(Math.max(Math.abs(dx),Math.abs(dy))<16)return;
   const d=Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0);sw.x=e.clientX;sw.y=e.clientY;
-  if(d!==sw.d){if(sw.d>=0)release(sw.d);sw.d=d;if(state==='play')press(d)}
+  if(d!==sw.d){sw.d=d;if(state==='play')press(d)}
 });
-const swEnd=()=>{if(sw&&sw.d>=0)release(sw.d);sw=null};
+const swEnd=()=>{sw=null};
 $('stage').addEventListener('pointerup',swEnd);$('stage').addEventListener('pointercancel',swEnd);
 
 /* rajz */
