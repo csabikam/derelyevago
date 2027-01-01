@@ -91,6 +91,7 @@ Egy perced van, a cél <b id="gt">80%</b>. Ha a nasi a félkész vágáshoz ér,
 #levels[hidden]{display:none}
 #levels>div:first-child{position:sticky;top:0;background:var(--deep);display:flex;align-items:center;justify-content:space-between;padding:12px 0;z-index:1}
 #levels h2{margin:0;font-size:26px;font-weight:800;line-height:1.05}
+#levels h2{flex:1}#mode{padding:0 12px;margin-right:8px;font-size:15px;background:var(--blue);color:#fff}#mode[hidden]{display:none}#rule{margin:0 auto 12px;max-width:1000px;font-size:16px}
 #levels h2 small{display:block;font-size:15px;font-weight:500;margin-top:5px}
 #grid i{display:block;font:15px/1 sans-serif;letter-spacing:2px;margin-top:5px;color:#ffd23f}#grid i b{font-weight:400;color:rgba(255,255,255,.3)}
 #back{padding:0 18px}
@@ -100,7 +101,7 @@ Egy perced van, a cél <b id="gt">80%</b>. Ha a nasi a félkész vágáshoz ér,
 #grid [aria-current]{border:4px solid #fff}
 #grid button:disabled{opacity:.35;cursor:default}
 </style>
-<section id="levels" role="dialog" aria-label="Pályaválasztó" hidden><div><h2>Pályák<small id="total"></small></h2><button id="back">Vissza</button></div><div id="grid"></div></section>
+<section id="levels" role="dialog" aria-label="Pályaválasztó" hidden><div><h2>Pályák<small id="total"></small></h2><button id="mode" hidden>Játékos nézet</button><button id="back">Vissza</button></div><p id="rule"></p><div id="grid"></div></section>
 <script>
 {
 let W=34, H=38;                                            // a pálya mérete cellában; a képernyő alakjához igazodik (size)
@@ -111,9 +112,19 @@ const cv=$('c'), g=cv.getContext('2d'), calm=matchMedia('(prefers-reduced-motion
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('derelye-'+k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem('derelye-'+k,JSON.stringify(v))}catch{}};
 let medals=load('stars',{});                               // szintenként a legjobb csillagszám (s) és pontszám (p)
-let level=Math.min(100,load('level',1)), top=Math.min(100,Math.max(level,load('top',1))), best=load('best',{}), sound=load('sound',true);
+let level=Math.min(100,load('level',1)), best=load('best',{}), sound=load('sound',true);
 // tesztelés: a Claude-ban minden pálya választható; a webes változatban csak a cím végére írt #teszt után
 const TEST=!location.hostname.endsWith('github.io')||location.hash==='#teszt';
+let test=TEST&&load('teszt',true);                         // tesztmód; a pályaválasztóban kikapcsolható, hogy a játékosok szabályát is ki lehessen próbálni
+/* haladás: a teljesített szintek. A legelső még nem teljesített szintnél legfeljebb AHEAD szinttel lehet előrébb menni:
+   a 84.-hez így a 80.-ig mindent teljesíteni kell */
+const AHEAD=3;
+let cleared=load('base',0), solved=load('kesz',{});            // cleared: a régi változatból hozott haladás, az ennél kisebb szintek készen vannak
+if(!cleared){cleared=Math.min(100,Math.max(level,load('top',1)));save('base',cleared)}
+const isDone=l=>l<cleared||!!solved[l];
+const firstOpen=()=>{let l=1;while(l<=100&&isDone(l))l++;return l};   // 101, ha minden kész
+const reach=()=>Math.min(100,firstOpen()+AHEAD);            // eddig játszhat a játékos
+const limit=()=>test?100:reach();
 let TOTAL=1, grid, cut, balls, nuts, gates=[], flashes=[], jams=[], jam, plates=[], metal, cans=[], bonus=null, fx={}, glues=[], mines=[], waves=[], toasts=[], crumbs=[], curve=[], quake=0, score=0, combo=0, lastCut=-9, near=false, rollers=[], fallen=[], drawT=0, k, trail, queue=[], state='ready', time=0, cuts=0, pieces=[], boom=null, next=null;
 let S=10, dpr=1, base, tex, layer;
 const rad=b=>b.r||R;                                        // gyümölcs sugara cellában
@@ -343,7 +354,7 @@ const reset=()=>{
 };
 const pct=()=>Math.min(100,Math.floor(cut/TOTAL*100));
 // fejléc: százalék, sáv, szint
-const hud=()=>{$('goal').style.left=goalOf(level)+'%';if($('gt'))$('gt').textContent=goalText(level);$('pct').textContent=pct()+'%';$('fill').style.transform=`scaleX(${Math.min(1,cut/TOTAL)})`;$('lv').textContent=level+' / '+LEVELS;$('lv').setAttribute('aria-label',`Pályaválasztó, most a ${level}. szint`);$('pl').textContent=level+'. szint';$('pm').disabled=level<2;$('pp').disabled=level>=(TEST?LEVELS:top)};
+const hud=()=>{$('goal').style.left=goalOf(level)+'%';if($('gt'))$('gt').textContent=goalText(level);$('pct').textContent=pct()+'%';$('fill').style.transform=`scaleX(${Math.min(1,cut/TOTAL)})`;$('lv').textContent=level+' / '+LEVELS;$('lv').setAttribute('aria-label',`Pályaválasztó, most a ${level}. szint`);$('pl').textContent=level+'. szint';$('pm').disabled=level<2;$('pp').disabled=level>=limit()};
 
 // visszaszámláló; az utolsó tíz másodpercben piros és csipog
 const clock=()=>{
@@ -704,9 +715,14 @@ const win=()=>{
   const shine=()=>{$('stars').innerHTML=['megvan',`${G.t} mp alatt`,`legfeljebb ${G.n} vágás`].map((t,i)=>`<div class="${got[i]?'on':''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.6l3.2 6.6 7.2 1-5.2 5.1 1.2 7.2L12 18.1l-6.4 3.4 1.2-7.2L1.6 9.2l7.2-1z"/></svg>${t}</div>`).join('');$('stars').setAttribute('aria-label',n+' csillag a háromból');$('stars').hidden=false};
   const stat=`${score} pont\n${pct()}%, ${cuts} vágás, ${secs(time)}`;
   const done=level;
-  if(done===LEVELS){setTimeout(()=>{card('Mind a 100 megvan!',`Végigvitted a játékot!\n${stat}`,'Még egyszer','Bármelyik szintet újrajátszhatod.',()=>{reset();play()});shine()},900);return}
-  level++;if(done<=top){top=Math.max(top,level);save('level',level);save('top',top)}   // a tesztelve átugrott szintek nem számítanak haladásnak
-  setTimeout(()=>{card(boss?'Legyőzted!':'Nyertél!',`${stat}\nKövetkezik (cél: ${goalText(level)}): ${tell(level)}${toolOf(level)!==toolOf(done)?` Új eszköz: ${TOOLS[toolOf(level)].n.toLowerCase()}, ${TOOLS[toolOf(level)].d}.`:''}`,`Tovább: ${level}. szint`,
+  const before=firstOpen();if(done<=reach()){solved[done]=1;save('kesz',solved)}   // a tesztelve átugrott szintek nem számítanak haladásnak
+  const open=firstOpen(),all=open>LEVELS;
+  if(test?done===LEVELS:all&&(done===LEVELS||before<=LEVELS)){setTimeout(()=>{card('Mind a 100 megvan!',`Végigvitted a játékot!\n${stat}`,'Még egyszer','Bármelyik szintet újrajátszhatod.',()=>{reset();play()});shine()},900);return}
+  // tovább a következő még nem teljesítettre; ha az zárva van, vissza a legelső hiányzóra
+  let after=done+1;if(!test&&!all)while(after<=LEVELS&&isDone(after))after++;
+  const shut=after>limit();level=shut?open:after;if(level<=reach())save('level',level);
+  const gate=shut&&after<=LEVELS?`\nA következő, ${reach()+1}. szint akkor nyílik meg, ha ezt teljesíted: ${open}. szint.`:'';
+  setTimeout(()=>{card(boss?'Legyőzted!':'Nyertél!',`${stat}\nKövetkezik (cél: ${goalText(level)}): ${tell(level)}${toolOf(level)!==toolOf(done)?` Új eszköz: ${TOOLS[toolOf(level)].n.toLowerCase()}, ${TOOLS[toolOf(level)].d}.`:''}${gate}`,`Tovább: ${level}. szint`,
     rec?`Új pontrekord a(z) ${done}. szinten!`:`Rekordod a(z) ${done}. szinten: ${old.p} pont.`,()=>{reset();play()});shine();$('pl').textContent=level+'. szint';$('pm').disabled=false},900);
 };
 // vereség: why az indok, where a robbanás helye (időtúllépésnél nincs)
@@ -717,20 +733,23 @@ const lose=(why,where)=>{
 };
 const pause=()=>{if(state!=='play')return;tune.pause();state='pause';card('Szünet',fruit()+' és az óra is megvár.','Folytatom','',()=>play())};
 // szintválasztó: bármelyik már elért szint újra játszható
-const goTo=l=>{level=Math.max(1,Math.min(TEST?LEVELS:top,l));if(level<=top)save('level',level);reset()};
+const goTo=l=>{level=Math.max(1,Math.min(limit(),l));if(level<=reach())save('level',level);reset()};
 const pick=d=>{goTo(level+d);$('go').textContent='Indulhat';$('cs').textContent=sum(level)};
 // pályaválasztó: mind a 100 szint a terítője színével és a különlegességével
 const LABEL={bonus:'bónuszok',can:'konzerv',cover:'búvólemez',plate:'fémlemez',gate:'kapuk',balls:'+1 nasi',nuts:'+1 akadály',big:'óriás',boss:'főellenség',last:'finálé',v:'gyorsabb'};
 const label=l=>{const P=plan(l);return l===1?'kezdő':P.mix.length?P.mix.map(m=>({jam:'lekvár',roll:'guruló',ant:'hangya'})[m]).join(', '):LABEL[P.news]};
 const showLevels=()=>{
-  const max=TEST?LEVELS:top;
-  $('grid').innerHTML=Array.from({length:LEVELS},(_,i)=>i+1).map(l=>`<button data-l="${l}" style="background:${cloth(l).c}"${l===level?' aria-current="true"':''}${l>max?' disabled':''}>${l}<span>${label(l)}</span><i aria-label="${medals[l]?.s||0} csillag">${'★'.repeat(medals[l]?.s||0)}<b>${'★'.repeat(3-(medals[l]?.s||0))}</b></i></button>`).join('');
+  const max=limit(),next=firstOpen();
+  $('rule').textContent=test?'Tesztmód: minden pálya nyitva van.':next>LEVELS?'Minden pályát teljesítettél!':max>=LEVELS?'Már minden pálya nyitva van.':`Legfeljebb ${AHEAD} szinttel mehetsz előre. A következő, ${max+1}. szintet ez nyitja: ${next}. szint.`;
+  $('mode').hidden=!TEST;$('mode').textContent=test?'Játékos nézet':'Tesztmód';
+  $('grid').innerHTML=Array.from({length:LEVELS},(_,i)=>i+1).map(l=>`<button data-l="${l}" style="background:${cloth(l).c}"${l===level?' aria-current="true"':''}${l>max?' disabled':''}>${l}${isDone(l)?' ✓':''}<span>${label(l)}</span><i aria-label="${medals[l]?.s||0} csillag">${'★'.repeat(medals[l]?.s||0)}<b>${'★'.repeat(3-(medals[l]?.s||0))}</b></i></button>`).join('');
   $('total').textContent=`${Object.values(medals).reduce((a,m)=>a+m.s,0)} / ${LEVELS*3} csillag`;
   $('levels').hidden=false;$('grid').querySelector('[aria-current]')?.scrollIntoView({block:'center'});
 };
 $('pl').onclick=showLevels;
 // a fejléc szintgombja játék közben előbb szünetet tart
 $('lv').onclick=()=>{if(state==='over'&&$('card').hidden)return;pause();showLevels()};
+$('mode').onclick=()=>{test=!test;save('teszt',test);if(level>limit())goTo(firstOpen());hud();showLevels()};
 $('back').onclick=()=>{$('levels').hidden=true};
 $('grid').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('levels').hidden=true;goTo(+b.dataset.l);play()};
 $('pm').onclick=()=>pick(-1);$('pp').onclick=()=>pick(1);
@@ -1227,7 +1246,7 @@ const loop=t=>{
   clock();if(layer)draw(dt);
   requestAnimationFrame(loop);
 };
-const start=d=>{if(d?.level){level=Math.min(100,d.level);top=Math.max(top,level)}sndText();musText();loadMine();reset();if(top>1)$('cs').textContent=sum(level);const ro=new ResizeObserver(fit);ro.observe($('stage'));fit();requestAnimationFrame(loop)};
+const start=d=>{if(d?.level){level=d.level}level=Math.max(1,Math.min(limit(),level));sndText();musText();loadMine();reset();if(level>1)$('cs').textContent=sum(level);const ro=new ResizeObserver(fit);ro.observe($('stage'));fit();requestAnimationFrame(loop)};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({level}));
 hot?.ready?hot.ready(start):start(hot?.data??{});
 }
