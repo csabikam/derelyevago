@@ -176,7 +176,7 @@ const sum=l=>{const P=plan(l);return`Cél: ${goalText(l)}. ${P.boss?'Főellensé
 /* háttérzene
    A játékkal együtt járó zenék listája: tedd a fájlt a zene mappába, és írd ide, pl. ['zene/1.mp3','zene/2.mp3'].
    Szintenként váltják egymást. Ha a játékos saját zenét tölt be, az szól helyettük, csak az ő eszközén. */
-const TRACKS=['zene/01.mp3','zene/02.mp3'];
+const TRACKS=['zene/01.mp3','zene/02.mp3','zene/03.mp3'];
 let music=load('music',true), mine=[], playing='';
 const tune=new Audio();tune.loop=true;tune.preload='auto';
 const tracks=()=>mine.length?mine:TRACKS;
