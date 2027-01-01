@@ -36,7 +36,7 @@ Egy nyomás elég: a kerék addig megy, amíg másik irányt nem adsz, vagy a p�
   - **óra:** +10 másodperc
   - **pajzs:** egy bukást kivéd, a vágó visszakerül a vonal elejére
 - Minden szint más mintás terítőn játszódik, tizenkét háttér váltja egymást (a kódban: `CLOTHS`).
-- A kártyákon a szint nevére nyomva megnyílik a pályaválasztó, ahol bármelyik már elért szint újra játszható. Teszteléshez a webcím végére írt `#teszt` mind a 100 szintet megnyitja.
+- A fejlécben az „1 / 100 ▾” gombra (vagy a kártyákon a szint nevére) nyomva megnyílik a pályaválasztó, ahol bármelyik már elért szint újra játszható. Teszteléshez a webcím végére írt `#teszt` mind a 100 szintet megnyitja.
 
 A szint és a rekordok annak a böngészőnek a tárolójában maradnak, ahol játszol.
 

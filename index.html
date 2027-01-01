@@ -31,7 +31,7 @@ header button{background:var(--blue);color:#fff;padding:0 14px;font-size:15px}
 #clock{background:#fff;color:var(--ink);border-radius:10px;padding:5px 10px 3px;font-size:20px;line-height:1.2;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
 #clock.hurry{background:var(--red);color:#fff}
 header button:disabled{opacity:.5;cursor:default}
-#lv{font-weight:700;white-space:nowrap}
+#lv{white-space:nowrap;background:#fff;color:var(--ink);padding:0 12px;font-size:16px}#lv::after{content:'';display:inline-block;margin-left:7px;border:5px solid transparent;border-top-color:currentColor;transform:translateY(3px)}
 @media(min-width:700px){#meter{flex:1 0 200px;order:0}h1{flex:none}}
 </style>
 <div id="app">
@@ -39,7 +39,7 @@ header button:disabled{opacity:.5;cursor:default}
   <h1>Derelyevágó</h1>
   <button id="again" disabled>Újra</button>
   <button id="pause" disabled>Szünet</button>
-  <div id="meter"><span id="lv" aria-label="Szint">1 / 100</span><div id="bar"><div id="fill"></div><div id="goal"></div></div><span id="pct">0%</span><span id="clock" role="timer" aria-label="Hátralévő idő">1:00</span></div>
+  <div id="meter"><button id="lv" aria-haspopup="dialog">1 / 100</button><div id="bar"><div id="fill"></div><div id="goal"></div></div><span id="pct">0%</span><span id="clock" role="timer" aria-label="Hátralévő idő">1:00</span></div>
 </header>
 <style>
 #stage{position:relative;display:grid;place-items:center;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -60,7 +60,7 @@ canvas{display:block}
     <p id="cp">Vezesd át a kereket a tésztán. Ha a vágás széltől szélig ér, leesik az a darab, amelyiken nincs cseresznye.
 Egy perced van 80%-ot leszelni. Ha a cseresznye a félkész vágáshoz ér, vége.</p>
     <button id="go">Indulhat</button>
-    <div id="pick" hidden><button id="pm" aria-label="Előző szint">−</button><button id="pl" aria-haspopup="dialog">1. szint</button><button id="pp" aria-label="Következő szint">+</button></div>
+    <div id="pick"><button id="pm" aria-label="Előző szint">−</button><button id="pl" aria-haspopup="dialog">1. szint</button><button id="pp" aria-label="Következő szint">+</button></div>
     <div id="audio"><button id="snd" aria-pressed="true">Hang: be</button><button id="mus" aria-pressed="true" hidden>Zene: be</button><button id="own">Saját zene</button></div>
     <input id="file" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg" multiple hidden>
     <small id="cs">Nyilak a billentyűzeten vagy lent, vagy húzd az ujjad a pályán. A kerék addig megy, amíg másik irányt nem adsz.</small>
@@ -286,7 +286,7 @@ const reset=()=>{
 };
 const pct=()=>Math.floor(cut/TOTAL*100);
 // fejléc: százalék, sáv, szint
-const hud=()=>{$('pct').textContent=pct()+'%';$('fill').style.transform=`scaleX(${cut/TOTAL})`;$('lv').textContent=level+' / '+LEVELS;$('pl').textContent=level+'. szint';$('pm').disabled=level<2;$('pp').disabled=level>=(TEST?LEVELS:top)};
+const hud=()=>{$('pct').textContent=pct()+'%';$('fill').style.transform=`scaleX(${cut/TOTAL})`;$('lv').textContent=level+' / '+LEVELS;$('lv').setAttribute('aria-label',`Pályaválasztó, most a ${level}. szint`);$('pl').textContent=level+'. szint';$('pm').disabled=level<2;$('pp').disabled=level>=(TEST?LEVELS:top)};
 
 // visszaszámláló; az utolsó tíz másodpercben piros és csipog
 const clock=()=>{
@@ -466,7 +466,7 @@ const saved=()=>{
 
 /* állapotok */
 // a pálya fölötti kártya (kezdés, szünet, győzelem, vége)
-const card=(t,p,b,s,f)=>{$('pick').hidden=!TEST&&top<2;$('ct').textContent=t;$('cp').textContent=p;$('go').textContent=b;$('cs').textContent=s;next=f;$('card').hidden=false;$('pause').disabled=true;$('again').disabled=state!=='pause'};
+const card=(t,p,b,s,f)=>{$('ct').textContent=t;$('cp').textContent=p;$('go').textContent=b;$('cs').textContent=s;next=f;$('card').hidden=false;$('pause').disabled=true;$('again').disabled=state!=='pause'};
 const play=()=>{state='play';$('card').hidden=true;$('pause').disabled=$('again').disabled=false;document.activeElement?.blur();queue=[];playTune()};
 const secs=t=>t.toFixed(1).replace('.',',')+' mp';
 // győzelem: rekord mentése, következő szint
@@ -498,6 +498,8 @@ const showLevels=()=>{
   $('levels').hidden=false;$('grid').querySelector('[aria-current]')?.scrollIntoView({block:'center'});
 };
 $('pl').onclick=showLevels;
+// a fejléc szintgombja játék közben előbb szünetet tart
+$('lv').onclick=()=>{if(state==='over'&&$('card').hidden)return;pause();showLevels()};
 $('back').onclick=()=>{$('levels').hidden=true};
 $('grid').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('levels').hidden=true;goTo(+b.dataset.l);play()};
 $('pm').onclick=()=>pick(-1);$('pp').onclick=()=>pick(1);
@@ -816,7 +818,7 @@ const loop=t=>{
   clock();if(layer)draw(dt);
   requestAnimationFrame(loop);
 };
-const start=d=>{if(d?.level){level=Math.min(100,d.level);top=Math.max(top,level)}sndText();musText();loadMine();reset();$('pick').hidden=!TEST&&top<2;if(top>1)$('cs').textContent=sum(level);const ro=new ResizeObserver(fit);ro.observe($('stage'));fit();requestAnimationFrame(loop)};
+const start=d=>{if(d?.level){level=Math.min(100,d.level);top=Math.max(top,level)}sndText();musText();loadMine();reset();if(top>1)$('cs').textContent=sum(level);const ro=new ResizeObserver(fit);ro.observe($('stage'));fit();requestAnimationFrame(loop)};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({level}));
 hot?.ready?hot.ready(start):start(hot?.data??{});
 }
