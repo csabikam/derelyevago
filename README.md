@@ -13,7 +13,7 @@ Vagy nyisd meg az `index.html` fájlt egy friss böngészőben. Telepíteni nem 
 - **Billentyűzet:** nyilak vagy WASD, R újraindítás, P vagy Esc szünet
 - **Telefon:** nyílgombok a képernyő alján, vagy húzd az ujjad a pályán
 
-Egy nyomás elég: a kerék addig megy, amíg másik irányt nem adsz, vagy a pálya széléhez nem ér.
+Egy nyomás elég: a vágó addig megy, amíg másik irányt nem adsz, vagy a pálya széléhez nem ér.
 
 ## Szabályok
 
@@ -35,6 +35,7 @@ Egy nyomás elég: a kerék addig megy, amíg másik irányt nem adsz, vagy a p�
   - **hópehely:** 8 másodpercig lassabb minden, ami gurul
   - **óra:** +10 másodperc
   - **pajzs:** egy bukást kivéd, a vágó visszakerül a vonal elejére
+- A vágóeszköz három szintenként változik: **derelyevágó** (alap), **kés** (egyenesen haladva gyorsul), **lézer** (előre mutatja, hova érsz; piros X, ha bukta lenne), **penge** (végig gyors), **olló** (szabadon kanyarodik: amíg nyomod a nyilat, fordul, ha elengeded, egyenesen megy tovább, ferdén is), **diótörő** (feltöri a diókat, a guruló diót is; a vas és a fűrészlap neki is bukta). A kódban: `TOOLS` és `toolOf`.
 - Minden 10. szinten főellenség van: egy óriásparadicsom, amely minden vágástól összemegy, de egyre gyorsabb.
 - **Pontok:** a nagyobb szelet többet ér, a hat másodpercen belüli újabb vágás szorzót ad (legfeljebb ×5), a hajszálon múlt vágás +50, és a megmaradt idő is számít.
 - **Csillagok:** egy a győzelemért, egy a gyorsaságért, egy a kevés vágásért. A feltételeket a `goals` állítja.

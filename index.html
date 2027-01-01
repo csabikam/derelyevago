@@ -61,13 +61,13 @@ canvas{display:block}
   <div id="card" role="status">
     <h2 id="ct">Szeld le a tésztát!</h2>
     <div id="stars" hidden></div>
-    <p id="cp">Vezesd át a kereket a tésztán. Ha a vágás széltől szélig ér, leesik az a darab, amelyiken nincs cseresznye.
+    <p id="cp">Vezesd át a vágót a tésztán. Ha a vágás széltől szélig ér, leesik az a darab, amelyiken nincs cseresznye.
 Egy perced van 80%-ot leszelni. Ha a cseresznye a félkész vágáshoz ér, vége.</p>
     <button id="go">Indulhat</button>
     <div id="pick"><button id="pm" aria-label="Előző szint">−</button><button id="pl" aria-haspopup="dialog">1. szint</button><button id="pp" aria-label="Következő szint">+</button></div>
     <div id="audio"><button id="snd" aria-pressed="true">Hang: be</button><button id="mus" aria-pressed="true" hidden>Zene: be</button><button id="own">Saját zene</button></div>
     <input id="file" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg" multiple hidden>
-    <small id="cs">Nyilak a billentyűzeten vagy lent, vagy húzd az ujjad a pályán. A kerék addig megy, amíg másik irányt nem adsz.</small>
+    <small id="cs">Nyilak a billentyűzeten vagy lent, vagy húzd az ujjad a pályán. A vágó addig megy, amíg másik irányt nem adsz.</small>
   </div>
 </main>
 <style>
@@ -114,7 +114,7 @@ let medals=load('stars',{});                               // szintenként a leg
 let level=Math.min(100,load('level',1)), top=Math.min(100,Math.max(level,load('top',1))), best=load('best',{}), sound=load('sound',true);
 // tesztelés: a Claude-ban minden pálya választható; a webes változatban csak a cím végére írt #teszt után
 const TEST=!location.hostname.endsWith('github.io')||location.hash==='#teszt';
-let TOTAL=1, grid, cut, balls, nuts, gates=[], flashes=[], jams=[], jam, plates=[], metal, cans=[], bonus=null, fx={}, toasts=[], crumbs=[], quake=0, score=0, combo=0, lastCut=-9, near=false, rollers=[], fallen=[], drawT=0, k, trail, queue=[], state='ready', time=0, cuts=0, pieces=[], boom=null, next=null;
+let TOTAL=1, grid, cut, balls, nuts, gates=[], flashes=[], jams=[], jam, plates=[], metal, cans=[], bonus=null, fx={}, toasts=[], crumbs=[], curve=[], quake=0, score=0, combo=0, lastCut=-9, near=false, rollers=[], fallen=[], drawT=0, k, trail, queue=[], state='ready', time=0, cuts=0, pieces=[], boom=null, next=null;
 let S=10, dpr=1, base, tex, layer;
 const rad=b=>b.r||R;                                        // gyümölcs sugara cellában
 const at=(x,y)=>grid[y*W+x];
@@ -159,14 +159,14 @@ const plan=l=>{
     boss, cans, plates, covers, jam:mix.includes('jam')?(l>50?3:2):0, roll:mix.includes('roll')?(l>50?2:1):0, ant:mix.includes('ant')?20+l*.03:0, mix,
     gates:!gate?'':l>50?'xy':l%10===1?'x':'y',
     v:10.3+8.5*((l-1)/(LEVELS-1))**.6,                     // eleinte nagyobb, később apróbb lépésekben gyorsul
-    nuts:Math.min(cans||boss?5:10,Math.floor((l+5)/10)), big:Math.min(cans||boss?2:5,Math.floor(l/20)),       // új dió: 5., 15., 25...; óriásdió: 20., 40., 60...
+    nuts:Math.min(cans||boss?5:10,Math.floor((l+5)/10)+(toolOf(l)==='toro'?3:0)), big:Math.min(cans||boss?2:5,Math.floor(l/20)),       // új dió: 5., 15., 25...; óriásdió: 20., 40., 60...
     balls:boss?Math.max(1,fruits-1):fruits,                // a főellenség is beleszámít
     news:l===LEVELS?'last':l===3?'bonus':boss?'boss':cans?'can':covers?'cover':plates?'plate':gate?'gate':more.includes(l)?'balls':l%10===5?'nuts':l%20===0?'big':'v'
   };
 };
 // a következő szint újdonsága egy mondatban
 const tell=l=>{const P=plan(l);return P.mix.length>1?'keverék: '+P.mix.map(m=>({jam:'lekvár',roll:'guruló dió',ant:'hangya'})[m]).join(' és ')+'.':P.mix.length?EXTRA[P.mix[0]]:NEWS[P.news]};
-const sum=l=>{const P=plan(l);return`${P.boss?'Főellenség'+(P.balls>1?` és ${P.balls-1} cseresznye`:''):P.balls+(P.cans?' paradicsom':' cseresznye')}${P.nuts?`, ${P.nuts} akadály${P.big?` (ebből ${P.big} óriás)`:''}`:''}${P.gates?`, ${P.gates.length} pár teleportkapu`:''}${P.jam?', lekvárfoltok':''}${P.roll?`, ${P.roll} guruló dió`:''}${P.ant?', hangya':''}${P.cans?`, ${P.cans} konzervdoboz`:''}${P.plates?`, ${P.plates} fémlemez${P.covers?` (${P.covers} búvólemez)`:''}`:''}.${P.nuts?' Ha akadályba vágsz, bukta.':''}`};
+const sum=l=>{const P=plan(l);return`${P.boss?'Főellenség'+(P.balls>1?` és ${P.balls-1} cseresznye`:''):P.balls+(P.cans?' paradicsom':' cseresznye')}${P.nuts?`, ${P.nuts} akadály${P.big?` (ebből ${P.big} óriás)`:''}`:''}${P.gates?`, ${P.gates.length} pár teleportkapu`:''}${P.jam?', lekvárfoltok':''}${P.roll?`, ${P.roll} guruló dió`:''}${P.ant?', hangya':''}${P.cans?`, ${P.cans} konzervdoboz`:''}${P.plates?`, ${P.plates} fémlemez${P.covers?` (${P.covers} búvólemez)`:''}`:''}.${P.nuts?(toolOf(l)==='toro'?' A diókat feltörheted, a többi akadály bukta.':' Ha akadályba vágsz, bukta.'):''}`};
 
 /* háttérzene
    A játékkal együtt járó zenék listája: tedd a fájlt a zene mappába, és írd ide, pl. ['zene/1.mp3','zene/2.mp3'].
@@ -217,6 +217,29 @@ const spread=()=>{
   document.body.style.backgroundImage=`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${t.w}" height="${t.h}">${t.m}</svg>`)}")`;
 };
 
+/* vágóeszközök: három szintenként váltakoznak; v a sebesség (cella/másodperc) */
+const TOOLS={
+  kerek:{n:'Derelyevágó',d:'a megszokott kerék',v:()=>16},
+  kes:{n:'Kés',d:'lassan indul, egyenesen egyre gyorsabb',v:()=>14+Math.min(8,k.run*.4)},
+  lezer:{n:'Lézer',d:'előre mutatja, hova érsz',v:()=>16},
+  penge:{n:'Penge',d:'végig nagyon gyors',v:()=>20},
+  ollo:{n:'Olló',d:'íveket is vág: amíg nyomod a nyilat, kanyarodik, ha elengeded, egyenesen megy',v:()=>14,free:true},
+  toro:{n:'Diótörő',d:'átmegy a diókon, a vason és a fűrészlapon nem',v:()=>16}
+};
+const toolOf=l=>['kerek','kes','lezer','penge','ollo','toro'][Math.floor((l-1)/3)%6];
+const free=()=>TOOLS[toolOf(level)].free;                   // szabadon kanyarodó eszköz-e
+let told='';                                               // melyik eszközt írtuk ki utoljára
+// meddig jutna a vágó egyenesen: a célcella és hogy bukta lenne-e (a lézer ezt mutatja)
+const aim=()=>{
+  let x=k.moving?k.nx:k.x,y=k.moving?k.ny:k.y,cutting=trail.length>0||at(x,y)===0;
+  for(;;){
+    const a=x+DX[k.dir],b=y+DY[k.dir];if(a<0||b<0||a>=W||b>=H)return{x,y,bad:false};
+    const c=at(a,b),hard=c===NUT||c===LINE||c===0&&metal[b*W+a];
+    if(hard)return cutting?{x:a,y:b,bad:true}:{x,y,bad:false};
+    x=a;y=b;if(c===0)cutting=true;else if(cutting)return{x,y,bad:false};
+  }
+};
+
 // az akadályok fajtái: dió, vas csavaranya, fűrészlap; 50 alatt szintenként váltakoznak, fölötte keverednek
 const KINDS=['dio','vas','fur'];
 
@@ -255,7 +278,7 @@ const reset=()=>{
     for(let t=0;t<1500&&nuts.length<P.nuts;t++){
       const h=nuts.length<P.big?2:1,x=6+Math.floor(Math.random()*(W-12)),y=6+Math.floor(Math.random()*(H-14));
       if(balls.some(b=>Math.hypot(b.x-x-.5,b.y-y-.5)<3+h+rad(b))||nuts.some(n=>Math.max(Math.abs(n.x-x),Math.abs(n.y-y))<n.h+h+(all<30?4:3))||cans.some(c=>x+h+3>=c.x&&x-h-3<c.x+c.w&&y+h+3>=c.y&&y-h-3<c.y+c.h))continue;
-      nuts.push({x,y,h,a:Math.random()*3,bare:false,kind:KINDS[level>50?Math.floor(Math.random()*3):level%3]});
+      nuts.push({x,y,h,a:Math.random()*3,bare:false,kind:toolOf(level)==='toro'?(nuts.length%4===3?'vas':'dio'):KINDS[level>50?Math.floor(Math.random()*3):level%3]});
     }
     for(let t=0;t<600&&plates.length<P.plates;t++){       // fémlemezek: téglalapok, a dióktól és egymástól legalább két cellára
       const cover=plates.length<P.covers,long=(P.nuts>6?5:8)+(cover?(all>60?1:2):0),thin=(P.nuts>6?3:4)+(cover?(all>60?2:3):0),side=Math.random()<.5,w=side?long:thin,h=side?thin:long;
@@ -292,14 +315,14 @@ const reset=()=>{
     rollers.push({x,y,v:4.5,vx:Math.cos(a)*4.5,vy:Math.sin(a)*4.5,r:1.35,rot:0,nut:true});
   }
   dress();
-  k={x:W>>1,y:H-1,nx:W>>1,ny:H-1,p:0,dir:0,moving:false,go:false};
+  k={x:W>>1,y:H-1,nx:W>>1,ny:H-1,p:0,dir:0,moving:false,go:false,run:0,fx:(W>>1)+.5,fy:H-.5,h:-Math.PI/2};curve=[];
   trail=[];queue=[];cut=0;time=0;cuts=0;pieces=[];boom=null;
   paintLayer();hud();
   if(resized)fit();
 };
-const pct=()=>Math.floor(cut/TOTAL*100);
+const pct=()=>Math.min(100,Math.floor(cut/TOTAL*100));
 // fejléc: százalék, sáv, szint
-const hud=()=>{$('pct').textContent=pct()+'%';$('fill').style.transform=`scaleX(${cut/TOTAL})`;$('lv').textContent=level+' / '+LEVELS;$('lv').setAttribute('aria-label',`Pályaválasztó, most a ${level}. szint`);$('pl').textContent=level+'. szint';$('pm').disabled=level<2;$('pp').disabled=level>=(TEST?LEVELS:top)};
+const hud=()=>{$('pct').textContent=pct()+'%';$('fill').style.transform=`scaleX(${Math.min(1,cut/TOTAL)})`;$('lv').textContent=level+' / '+LEVELS;$('lv').setAttribute('aria-label',`Pályaválasztó, most a ${level}. szint`);$('pl').textContent=level+'. szint';$('pm').disabled=level<2;$('pp').disabled=level>=(TEST?LEVELS:top)};
 
 // visszaszámláló; az utolsó tíz másodpercben piros és csipog
 const clock=()=>{
@@ -316,20 +339,33 @@ const canAt=(x,y)=>cans.find(c=>!c.gone&&x>=c.x&&x<c.x+c.w&&y>=c.y&&y<c.y+c.h);
 const fruit=()=>cans.length?'A paradicsom':'A cseresznye';
 // melyik akadály van az (x,y) cellán
 const nutAt=(x,y)=>nuts.find(n=>Math.abs(n.x-x)<=n.h&&Math.abs(n.y-y)<=n.h);
+// diótörő: a feltört dió helyén tészta (vagy terítő) marad, és pont jár érte
+const breaks=(x,y)=>toolOf(level)==='toro'&&nutAt(x,y)?.kind==='dio';
+const crunch=(x,y,big)=>{
+  score+=big?200:100;quake=calm.matches?0:.35;beep(150,60,.12,'square',.12);setTimeout(()=>beep(420,180,.07,'square',.07),50);
+  for(let i=0;i<(big?34:20);i++)puff(x,y,['#8f5726','#c58a4c','#57300f','#f6e2b8'][i%4],8);
+  toasts.push({x,y,s:`Reccs! +${big?200:100}`,c:'#7a4416',t:0,z:big?1.35:1.1});
+};
+const crack=(x,y)=>{
+  const n=nutAt(x,y);nuts=nuts.filter(o=>o!==n);
+  for(let b=-n.h;b<=n.h;b++)for(let a=-n.h;a<=n.h;a++)grid[(n.y+b)*W+n.x+a]=n.bare?CUT:0;
+  crunch(n.x+.5,n.y+.5,n.h>1);paintLayer();
+};
 // eldönti, merre lépjen tovább a vágó; itt derül ki az is, ha dióba menne
 const choose=()=>{
   const drawing=trail.length>0, steel=(x,y)=>metal[y*W+x]&&at(x,y)===0;
-  const free=d=>{const x=k.x+DX[d],y=k.y+DY[d];return d>=0&&x>=0&&y>=0&&x<W&&y<H&&at(x,y)!==LINE&&(drawing||at(x,y)!==NUT&&!steel(x,y))};
+  const free=d=>{const x=k.x+DX[d],y=k.y+DY[d];return d>=0&&x>=0&&y>=0&&x<W&&y<H&&at(x,y)!==LINE&&(drawing||(at(x,y)!==NUT||breaks(x,y))&&!steel(x,y))};
   let d=-1;
   while(d<0&&queue.length){const q=queue.shift();if(free(q))d=q}   // új irány; ami felé nem mehet, azt kihagyja
   if(d<0&&k.go&&free(k.dir))d=k.dir;                               // különben megy tovább egyenesen
-  k.go=d>=0;
+  k.go=d>=0;k.run=d>=0&&d===k.dir?k.run+1:0;               // hány cellát ment egyenesen (a kés ettől gyorsul)
   if(d<0){
     k.moving=false;
     if(drawing&&![0,1,2,3].some(free))lose('Bezártad magad a saját vágásodba.',{x:k.x+.5,y:k.y+.5});
     return;
   }
   k.dir=d;k.nx=k.x+DX[d];k.ny=k.y+DY[d];
+  if(at(k.nx,k.ny)===NUT&&breaks(k.nx,k.ny))crack(k.nx,k.ny);
   if(at(k.nx,k.ny)===NUT){k.moving=false;return lose(canAt(k.nx,k.ny)?'Konzervdobozba vágtál.':{dio:'Dióba vágtál.',vas:'Vasba vágtál.',fur:'Fűrészlapba vágtál.'}[nutAt(k.nx,k.ny)?.kind||'dio'],{x:k.x+.5,y:k.y+.5})}
   if(steel(k.nx,k.ny)){k.moving=false;return lose(canAt(k.nx,k.ny)?'Konzervdobozba vágtál.':'Fémlemezbe vágtál.',{x:k.x+.5,y:k.y+.5})}
   k.moving=true;
@@ -439,16 +475,58 @@ const moveBall=(ball,dt)=>{
   }
 };
 // a vágókerék pontos helye két cella között
-const head=()=>[k.x+(k.moving?(k.nx-k.x)*k.p:0)+.5,k.y+(k.moving?(k.ny-k.y)*k.p:0)+.5];
+const head=()=>free()?[k.fx,k.fy]:[k.x+(k.moving?(k.nx-k.x)*k.p:0)+.5,k.y+(k.moving?(k.ny-k.y)*k.p:0)+.5];
 // hol tart a hangya a vonalon (cellában mérve); negatív, amíg el nem indul
-const antAt=()=>{const P=plan(level);return P.ant?(drawT-(P.jam?1.6:1))*P.ant:-1e9};
-// egy időlépés; a 16 a vágó sebessége, a 7 a lekvárban (cella/másodperc)
+const antAt=()=>{const P=plan(level);return P.ant?(drawT-(P.jam?1.6:1))*P.ant*(free()?.85:1):-1e9};
+/* olló: nem rácson, hanem szabadon mozog; k.fx, k.fy a hegye, k.h az iránya (radián)
+   vágás közben addig fordul a kért irány felé, amíg nyomva tartod; a levágott területen és a peremen rögtön arra áll */
+const held=new Set();let drag=null;                        // nyomva tartott irányok, illetve az ujjhúzás szöge
+const wish=()=>{
+  if(drag!==null)return drag;
+  let x=0,y=0;for(const d of held){x+=DX[d];y+=DY[d]}
+  return x||y?Math.atan2(y,x):null;
+};
+const square=a=>Math.round(a/(Math.PI/2))*Math.PI/2;       // a legközelebbi egyenes irány
+// a hegy új cellába lép; hamis, ha ott meg kell állnia
+const enter=(x,y)=>{
+  const c=at(x,y),cutting=trail.length>0,why=canAt(x,y)?'Konzervdobozba vágtál.':c===NUT?'Akadályba vágtál.':c===0&&metal[y*W+x]?'Fémlemezbe vágtál.':
+    c===LINE&&!trail.slice(-5).some(t=>t[0]===x&&t[1]===y)?'Belevágtál a saját vonaladba.':'';
+  const hard=why&&!(canAt(x,y)&&c===CUT);
+  if(hard){if(cutting)lose(why,{x:k.fx,y:k.fy});return false}
+  if(c===CUT){k.x=x;k.y=y;if(cutting){close();curve=[];k.h=square(k.h)}return true}
+  if(c===0){
+    if(!cutting){trail.push([k.x,k.y]);curve=[[k.fx,k.fy]]}
+    grid[y*W+x]=LINE;trail.push([x,y]);puff(x+.5,y+.5,DUST[Math.floor(Math.random()*3)],2.5);
+  }
+  k.x=x;k.y=y;return true;
+};
+const freeStep=dt=>{
+  const w=wish(),i=k.y*W+k.x;
+  if(queue.length){if(!trail.length){const d=queue[queue.length-1];k.h=Math.atan2(DY[d],DX[d])}k.go=true;queue=[]}
+  if(w!==null){
+    if(!trail.length)k.h=square(w);
+    else{let t=Math.atan2(Math.sin(w-k.h),Math.cos(w-k.h));if(Math.abs(t)>3)t=3;k.h+=Math.max(-4.4*dt,Math.min(4.4*dt,t))}
+  }
+  if(!k.go)return;
+  const q=dt*TOOLS.ollo.v()*(jam[i]&&trail.length?.44:1)*(fx.fast?1.35:1);
+  const x=Math.max(.5,Math.min(W-.5,k.fx+Math.cos(k.h)*q)),y=Math.max(.5,Math.min(H-.5,k.fy+Math.sin(k.h)*q));
+  const a=Math.floor(x),b=Math.floor(y);
+  if(a!==k.x&&b!==k.y){                                    // átlós lépésnél a vonal nem lehet lyukas: a köztes cellát is elvágja
+    const ok=(c,d)=>at(c,d)===0&&!metal[d*W+c]||at(c,d)===CUT,first=ok(a,k.y)||!ok(k.x,b);
+    if(!enter(first?a:k.x,first?k.y:b)||state!=='play')return;
+  }
+  if((a!==k.x||b!==k.y)&&(!enter(a,b)||state!=='play'))return;
+  k.fx=x;k.fy=y;
+  if(trail.length){const e=curve[curve.length-1];if(Math.hypot(x-e[0],y-e[1])>.3)curve.push([x,y])}
+};
+// egy időlépés; a vágó sebességét az eszköz adja (TOOLS), a lekvár 44%-ra lassítja
 const step=dt=>{
   time+=dt;
   if(time>=LIMIT+fx.extra)return lose('Lejárt az egy perc.');
-  if(!k.moving){k.p=0;choose()}
+  if(free())freeStep(dt);
+  else if(!k.moving){k.p=0;choose()}
   if(state!=='play')return;
-  if(k.moving){const i=k.ny*W+k.nx;k.p+=dt*(jam[i]&&grid[i]===0?7:16)*(fx.fast?1.35:1);if(k.p>=1){k.p-=1;arrive();if(state==='play'&&!k.moving)choose()}}
+  if(k.moving){const i=k.ny*W+k.nx;k.p+=dt*TOOLS[toolOf(level)].v()*(jam[i]&&grid[i]===0?.44:1)*(fx.fast?1.35:1);if(k.p>=1){k.p-=1;arrive();if(state==='play'&&!k.moving)choose()}}
   if(state!=='play')return;
   bonusStep(dt);
   if(fx.slow>0){fx.slow-=dt;dt*=.45}                        // jégkocka: minden gurulós dolog lassul
@@ -463,7 +541,8 @@ const step=dt=>{
   drawT=trail.length?drawT+dt:0;                            // a hangya is lassul a jégtől
   if(trail.length){
     const[x,y]=head(),o=rollers.find(o=>hits(o.x,o.y,true,o.r)||Math.hypot(x-o.x,y-o.y)<o.r+.3);
-    if(o)return lose('A guruló dió elkapta a vágást.',o);
+    if(o&&toolOf(level)==='toro'){rollers=rollers.filter(q=>q!==o);crunch(o.x,o.y)}   // a diótörő a guruló diót is feltöri
+    else if(o)return lose('A guruló dió elkapta a vágást.',o);
     if(antAt()>=trail.length-1+(k.moving?k.p:0))return lose('Utolért a hangya. Rövidebb vágásokkal elfutsz előle.',{x,y});
   }
   if(trail.length){const[x,y]=head(),b=balls.find(b=>hits(b.x,b.y,true,rad(b))||Math.hypot(x-b.x,y-b.y)<rad(b)+.3);
@@ -501,14 +580,16 @@ const saved=()=>{
   fx.shield=false;
   for(let i=0;i<W*H;i++)if(grid[i]===LINE)grid[i]=0;
   if(trail.length)[k.x,k.y]=trail[0];
-  k.nx=k.x;k.ny=k.y;k.p=0;k.moving=k.go=false;trail=[];queue=[];drawT=0;
+  k.nx=k.x;k.ny=k.y;k.fx=k.x+.5;k.fy=k.y+.5;k.p=0;k.moving=k.go=false;trail=[];curve=[];queue=[];drawT=0;
   toasts.push({x:k.x+.5,y:k.y+.5,s:'A pajzs megvédett!',c:BONUS.shield.c,t:0});beep(900,300,.3,'sine',.14);
 };
 
 /* állapotok */
 // a pálya fölötti kártya (kezdés, szünet, győzelem, vége)
 const card=(t,p,b,s,f)=>{$('stars').hidden=true;$('ct').textContent=t;$('cp').textContent=p;$('go').textContent=b;$('cs').textContent=s;next=f;$('card').hidden=false;$('pause').disabled=true;$('again').disabled=state!=='pause'};
-const play=()=>{state='play';$('card').hidden=true;$('pause').disabled=$('again').disabled=false;document.activeElement?.blur();queue=[];playTune()};
+const play=()=>{state='play';$('card').hidden=true;$('pause').disabled=$('again').disabled=false;document.activeElement?.blur();queue=[];held.clear();drag=null;playTune();
+  if(time===0&&told!==toolOf(level)){told=toolOf(level);toasts.push({x:W/2,y:H*.62,s:TOOLS[told].n+'!',c:'#1a2250',t:-.05,z:1.5});if(free())toasts.push({x:W/2,y:H*.62+3.6,s:'Tartsd nyomva: kanyarodik',c:'#1a2250',t:-.4})}
+};
 const secs=t=>t.toFixed(1).replace('.',',')+' mp';
 // győzelem: rekord mentése, következő szint
 const win=()=>{
@@ -523,7 +604,7 @@ const win=()=>{
   const done=level;
   if(done===LEVELS){setTimeout(()=>{card('Mind a 100 megvan!',`Végigvitted a játékot!\n${stat}`,'Még egyszer','Bármelyik szintet újrajátszhatod.',()=>{reset();play()});shine()},900);return}
   level++;if(done<=top){top=Math.max(top,level);save('level',level);save('top',top)}   // a tesztelve átugrott szintek nem számítanak haladásnak
-  setTimeout(()=>{card(boss?'Legyőzted!':'Nyertél!',`${stat}\nKövetkezik: ${tell(level)}`,`Tovább: ${level}. szint`,
+  setTimeout(()=>{card(boss?'Legyőzted!':'Nyertél!',`${stat}\nKövetkezik: ${tell(level)}${toolOf(level)!==toolOf(done)?` Új eszköz: ${TOOLS[toolOf(level)].n.toLowerCase()}, ${TOOLS[toolOf(level)].d}.`:''}`,`Tovább: ${level}. szint`,
     rec?`Új pontrekord a(z) ${done}. szinten!`:`Rekordod a(z) ${done}. szinten: ${old.p} pont.`,()=>{reset();play()});shine();$('pl').textContent=level+'. szint';$('pm').disabled=false},900);
 };
 // vereség: why az indok, where a robbanás helye (időtúllépésnél nincs)
@@ -576,7 +657,8 @@ $('file').onchange=async e=>{
 
 /* irányítás */
 // új irány kérése (0 fel, 1 jobbra, 2 le, 3 balra); a kerék addig megy arra, amíg másikat nem kap
-const press=d=>{queue.push(d);if(queue.length>2)queue.shift()};
+const press=d=>{held.add(d);queue.push(d);if(queue.length>2)queue.shift()};
+const release=d=>held.delete(d);
 const KEYS={ArrowUp:0,ArrowRight:1,ArrowDown:2,ArrowLeft:3,w:0,d:1,s:2,a:3};
 const key=e=>KEYS[e.key]??KEYS[e.key.toLowerCase()];
 addEventListener('keydown',e=>{
@@ -587,8 +669,10 @@ addEventListener('keydown',e=>{
   else if((e.key==='r'||e.key==='R')&&!e.repeat&&!e.ctrlKey&&!e.metaKey)restart();
   else if((e.key==='Enter'||e.key===' ')&&!e.repeat&&!$('card').hidden&&e.target.tagName!=='BUTTON'){e.preventDefault();$('go').click()}
 });
+addEventListener('keyup',e=>{const d=key(e);if(d!==undefined)release(d)});
+addEventListener('blur',()=>{held.clear();drag=null});
 document.querySelectorAll('#pad button').forEach(b=>{
-  const d=+b.dataset.d, up=()=>{b.classList.remove('on')};
+  const d=+b.dataset.d, up=()=>{b.classList.remove('on');release(d)};
   b.addEventListener('pointerdown',e=>{e.preventDefault();b.classList.add('on');if(state==='play')press(d)});
   b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);
   b.addEventListener('contextmenu',e=>e.preventDefault());
@@ -598,10 +682,15 @@ $('stage').addEventListener('pointerdown',e=>{if(state==='play'&&!e.target.close
 $('stage').addEventListener('pointermove',e=>{
   if(!sw||e.pointerId!==sw.id)return;
   const dx=e.clientX-sw.x,dy=e.clientY-sw.y;if(Math.max(Math.abs(dx),Math.abs(dy))<16)return;
+  if(free()){                                              // az olló az ujjad irányába fordul, bármilyen szögben
+    drag=Math.atan2(dy,dx);if(state==='play')k.go=true;
+    const far=Math.hypot(dx,dy);if(far>44){sw.x+=dx*(1-44/far);sw.y+=dy*(1-44/far)}
+    return;
+  }
   const d=Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0);sw.x=e.clientX;sw.y=e.clientY;
-  if(d!==sw.d){sw.d=d;if(state==='play')press(d)}
+  if(d!==sw.d){sw.d=d;if(state==='play'){press(d);release(d)}}
 });
-const swEnd=()=>{sw=null};
+const swEnd=()=>{sw=null;drag=null};
 $('stage').addEventListener('pointerup',swEnd);$('stage').addEventListener('pointercancel',swEnd);
 
 /* rajz */
@@ -726,7 +815,16 @@ const dress=()=>{
 };
 // a tésztából csak azokat a cellákat rajzolja ki, amelyekre a test igaz
 const masked=test=>{
-  const[c,x]=canvas();x.beginPath();
+  const[c,x]=canvas();
+  if(free()){                                              // az olló ferde vágásait a cellák lépcsői helyett sima éllel rajzolja
+    const small=document.createElement('canvas'),big=document.createElement('canvas'),z=16;small.width=W;small.height=H;big.width=W*z;big.height=H*z;
+    const a=small.getContext('2d'),b=big.getContext('2d',{willReadFrequently:true}),d=a.createImageData(W,H);
+    for(let i=0;i<W*H;i++)if(test(i))d.data[i*4+3]=255;
+    a.putImageData(d,0,0);b.imageSmoothingEnabled=true;b.drawImage(small,0,0,W*z,H*z);
+    const e=b.getImageData(0,0,W*z,H*z),v=e.data;for(let i=3;i<v.length;i+=4)v[i]=Math.max(0,Math.min(255,(v[i]-127)*9+127));
+    b.putImageData(e,0,0);x.drawImage(big,0,0,W*S,H*S);x.globalCompositeOperation='source-in';x.drawImage(tex,0,0,W*S,H*S);return c;
+  }
+  x.beginPath();
   for(let y=0;y<H;y++)for(let a=0;a<W;a++)if(test(y*W+a)){let b=a;while(b<W&&test(y*W+b))b++;x.rect(a*S,y*S,(b-a)*S,S+.5);a=b}
   x.fill();x.globalCompositeOperation='source-in';x.drawImage(tex,0,0,W*S,H*S);return c;
 };
@@ -747,8 +845,76 @@ const dropPiece=off=>{
   const set=new Set(off);let sx=0,sy=0;for(const i of off){sx+=i%W;sy+=Math.floor(i/W)}
   pieces.push({c:masked(i=>set.has(inner(i))),x:(sx/off.length+.5)*S,y:(sy/off.length+.5)*S,t:0,r:Math.random()<.5?-1:1});
 };
+// az eszközök rajza: a hegyük a vágás pontján van, előre (felfelé) néznek, a nyelük hátra
+const hold=(x,y,f)=>{g.save();g.translate(x*S,y*S);g.rotate(k.dir*Math.PI/2);f();g.restore()};
+const handle=(a,b,w,c,hi)=>{g.lineCap='round';g.strokeStyle=c;g.lineWidth=S*w;g.beginPath();g.moveTo(0,S*a);g.lineTo(0,S*b);g.stroke();g.strokeStyle=hi;g.lineWidth=S*w*.25;g.beginPath();g.moveTo(-S*w*.2,S*a);g.lineTo(-S*w*.2,S*b);g.stroke()};
+const drawKnife=(x,y)=>hold(x,y,()=>{
+  const q=Math.min(1,k.run/20);                            // minél gyorsabb, annál hosszabb a fénycsík
+  const blade=()=>{g.beginPath();g.moveTo(0,-S*.5);g.quadraticCurveTo(S*1.05,S*.9,S*.95,S*3);g.lineTo(-S*.45,S*3);g.lineTo(-S*.45,S*.9);g.closePath()};
+  g.fillStyle='rgba(8,16,60,.35)';g.save();g.translate(S*.3,S*.35);blade();g.fill();g.restore();
+  handle(3.5,5.6,1,'#3a2114','#8a5a38');
+  const m=g.createLinearGradient(-S*.45,0,S,0);m.addColorStop(0,'#8794a6');m.addColorStop(.45,'#e6ecf3');m.addColorStop(.7,'#b9c4d1');m.addColorStop(1,'#fff');
+  blade();g.fillStyle=m;g.fill();g.strokeStyle='#1a2250';g.lineWidth=S*.13;g.lineJoin='round';g.stroke();
+  g.fillStyle='#c9a24a';g.fillRect(-S*.55,S*2.9,S*1.6,S*.42);
+  if(q>.2){g.strokeStyle=`rgba(255,255,255,${q*.9})`;g.lineWidth=S*.16;g.beginPath();for(const o of[-1,1.5]){g.moveTo(S*o,S*1);g.lineTo(S*o,S*(1+q*3.4))}g.stroke()}
+});
+const drawCracker=(x,y)=>hold(x,y,()=>{
+  const o=calm.matches||!k.moving?.1:.16*Math.abs(Math.sin(time*9));          // harapdál menet közben
+  for(const sh of[true,false])for(const q of[-1,1]){
+    g.save();g.translate(sh?S*.3:0,S*(sh?2.8:2.4));g.rotate(q*o);g.lineCap=g.lineJoin='round';
+    const arm=()=>{g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(q*S*1.5,-S*1,q*S*.95,-S*2.1);g.lineTo(q*S*.3,-S*2.85)};
+    const grip=()=>{g.beginPath();g.moveTo(0,0);g.lineTo(q*S*.55,S*2.1)};
+    g.strokeStyle=sh?'rgba(8,16,60,.3)':'#4a2c06';g.lineWidth=S*.78;arm();g.stroke();grip();g.stroke();
+    if(!sh){
+      g.strokeStyle='#e0ab2f';g.lineWidth=S*.52;arm();g.stroke();g.strokeStyle='#cf1430';grip();g.stroke();
+      g.strokeStyle='#fff0b8';g.lineWidth=S*.14;arm();g.stroke();
+      g.fillStyle='#4a2c06';for(const t of[-1.2,-1.65,-2.1]){g.beginPath();g.moveTo(q*S*.95,S*(t-.16));g.lineTo(q*S*.5,S*t);g.lineTo(q*S*.95,S*(t+.16));g.fill()}
+    }
+    g.restore();
+  }
+  g.fillStyle='#4a2c06';g.beginPath();g.arc(0,S*2.4,S*.42,0,7);g.fill();g.fillStyle='#ffe08a';g.beginPath();g.arc(0,S*2.4,S*.2,0,7);g.fill();
+});
+const drawScissors=(x,y)=>{
+  g.save();g.translate(x*S,y*S);g.rotate(k.h+Math.PI/2);
+  const o=calm.matches||!k.go?.16:.1+.14*Math.abs(Math.sin(time*13));         // nyílik-csukódik
+  for(const[dx,dy,sh]of[[.3,.4,true],[0,0,false]])for(const q of[-1,1]){
+    g.save();g.translate(S*dx,S*(2.1+dy));g.rotate(q*o);
+    g.fillStyle=sh?'rgba(8,16,60,.3)':q<0?'#dfe6ee':'#b4c0ce';g.strokeStyle='#1a2250';g.lineWidth=S*.12;g.lineJoin='round';
+    g.beginPath();g.moveTo(0,-S*2.5);g.quadraticCurveTo(q*S*.55,-S*1.2,q*S*.36,S*.3);g.lineTo(-q*S*.2,S*.3);g.closePath();g.fill();if(!sh)g.stroke();
+    g.strokeStyle=sh?'rgba(8,16,60,.3)':'#cf1430';g.lineWidth=S*.42;g.beginPath();g.moveTo(-q*S*.05,S*.3);g.lineTo(-q*S*.42,S*1.1);g.stroke();
+    g.beginPath();g.ellipse(-q*S*.72,S*1.85,S*.52,S*.75,q*.25,0,7);g.stroke();
+    g.restore();
+  }
+  g.fillStyle='#1a2250';g.beginPath();g.arc(0,S*2.1,S*.17,0,7);g.fill();g.restore();
+};
+const drawRazor=(x,y)=>hold(x,y,()=>{
+  const body=()=>{g.beginPath();g.moveTo(-S*1.5,-S*.55);g.lineTo(-S*1.15,-S*.85);g.lineTo(S*1.15,-S*.85);g.lineTo(S*1.5,-S*.55);g.lineTo(S*1.5,S*.75);g.lineTo(S*1.15,S*1.05);g.lineTo(-S*1.15,S*1.05);g.lineTo(-S*1.5,S*.75);g.closePath()};
+  handle(1.1,3.6,.7,'#2b333c','#8b98a6');
+  g.fillStyle='rgba(8,16,60,.35)';g.save();g.translate(S*.25,S*.35);body();g.fill();g.restore();
+  const m=g.createLinearGradient(-S*1.5,-S,S*1.5,S);m.addColorStop(0,'#fff');m.addColorStop(.5,'#a9b5c4');m.addColorStop(1,'#eef2f6');
+  body();g.fillStyle=m;g.fill();g.strokeStyle='#1a2250';g.lineWidth=S*.13;g.stroke();
+  g.strokeStyle='#fff';g.lineWidth=S*.2;g.beginPath();g.moveTo(-S*1.05,-S*.62);g.lineTo(S*1.05,-S*.62);g.stroke();
+  g.strokeStyle='#2b333c';g.lineWidth=S*.26;g.beginPath();g.moveTo(-S*.9,S*.1);g.lineTo(S*.9,S*.1);g.stroke();
+  g.fillStyle='#2b333c';for(const o of[-.55,0,.55]){g.beginPath();g.arc(S*o,S*.1,S*.27,0,7);g.fill()}
+});
+const drawLaser=(x,y)=>{
+  if(state==='play'||state==='pause'||state==='ready'){    // célzófény: zölddel a cél, pirossal, ha bukta lenne
+    const t=aim(),c=t.bad?'#e01030':'#00a63f',ex=(t.x+.5)*S,ey=(t.y+.5)*S;
+    g.save();g.lineCap='round';g.globalAlpha=.3;g.strokeStyle=c;g.lineWidth=S*.55;g.beginPath();g.moveTo(x*S,y*S);g.lineTo(ex,ey);g.stroke();
+    g.globalAlpha=1;g.lineWidth=S*.2;g.setLineDash([S*.5,S*.45]);g.lineDashOffset=calm.matches?0:-time*S*8;g.stroke();g.setLineDash([]);
+    g.lineWidth=S*.26;g.beginPath();if(t.bad){for(const q of[-1,1]){g.moveTo(ex-S*.7,ey-S*.7*q);g.lineTo(ex+S*.7,ey+S*.7*q)}}else g.arc(ex,ey,S*.75,0,7);g.stroke();g.restore();
+  }
+  hold(x,y,()=>{
+    g.fillStyle='rgba(8,16,60,.35)';g.beginPath();g.ellipse(S*.3,S*2.2,S*.75,S*1.9,0,0,7);g.fill();
+    handle(1.4,3.9,1.25,'#2b333c','#7c8a99');
+    g.fillStyle='#d8dfe7';g.beginPath();g.moveTo(-S*.6,S*1.5);g.lineTo(-S*.25,S*.55);g.lineTo(S*.25,S*.55);g.lineTo(S*.6,S*1.5);g.closePath();g.fill();g.strokeStyle='#1a2250';g.lineWidth=S*.12;g.stroke();
+    g.fillStyle='#00c94d';g.beginPath();g.arc(0,S*2.6,S*.3,0,7);g.fill();
+    const m=g.createRadialGradient(0,0,0,0,0,S*1.1);m.addColorStop(0,'#fff');m.addColorStop(.3,'#4dff8c');m.addColorStop(1,'rgba(0,200,80,0)');g.fillStyle=m;g.beginPath();g.arc(0,0,S*1.1,0,7);g.fill();
+  });
+};
 // vágókerék
 const drawWheel=(x,y)=>{
+  const tool=toolOf(level);if(tool!=='kerek')return({kes:drawKnife,lezer:drawLaser,penge:drawRazor,ollo:drawScissors,toro:drawCracker})[tool](x,y);
   g.save();g.translate(x*S,y*S);g.rotate(k.dir*Math.PI/2);
   g.fillStyle='rgba(8,16,60,.35)';g.beginPath();g.ellipse(S*.3,S*.4,S*1.05,S*1.05,0,0,7);g.fill();
   const inside=k.y>H-4&&k.dir===0||k.y<3&&k.dir===2||k.x<3&&k.dir===1||k.x>W-4&&k.dir===3; // a szélen rövidebb nyél
@@ -850,9 +1016,9 @@ const draw=dt=>{
   const[hx,hy]=head();
   if(trail.length){
     g.lineJoin='round';g.lineCap='round';g.beginPath();
-    for(const[x,y]of trail)g.lineTo((x+.5)*S,(y+.5)*S);g.lineTo(hx*S,hy*S);
+    if(free())for(const[x,y]of curve)g.lineTo(x*S,y*S);else for(const[x,y]of trail)g.lineTo((x+.5)*S,(y+.5)*S);g.lineTo(hx*S,hy*S);
     g.strokeStyle='#c98b3a';g.lineWidth=S*.9;g.stroke();
-    g.strokeStyle=boom?'#cf1430':cloth(level).c;g.lineWidth=S*.5;g.stroke();
+    g.strokeStyle=boom?'#cf1430':toolOf(level)==='lezer'?'#00a63f':cloth(level).c;g.lineWidth=S*.5;g.stroke();
     g.strokeStyle='#fff';g.lineWidth=S*.14;g.setLineDash([S*.35,S*.45]);g.stroke();g.setLineDash([]);
   }
   if(bonus)drawBonus(bonus);
