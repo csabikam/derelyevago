@@ -29,8 +29,14 @@ Egy nyomás elég: a kerék addig megy, amíg másik irányt nem adsz, vagy a p�
 - A 9. szinttől minden 4-re és 9-re végződő szinten fémlemez is van: a cseresznye átgurul rajta, de ha belevágsz, bukta. Ha olyan darabon van, ami leesik, vele esik.
 - Az akadály lehet dió, vas csavaranya vagy fűrészlap: mindről visszapattan a cseresznye, és mindegyikbe belevágni bukta.
 - A 4-re végződő szinteken (14.-től) búvólemez is van: a cseresznye bebújik alá, pár másodpercig ott pattog, aztán kijön.
+- A 2-re és 7-re végződő szinteken (12.-től, a 37. és 67. kivételével) paradicsom gurul, és konzervdoboz van a pályán: a paradicsom a nyitott végén begurul, bent nem látszik, és szabályos visszapattanással jön ki.
+- A 3. szinttől bónuszok jelennek meg a tésztán, 12 másodpercig vehetők fel a vágóval:
+  - **villám:** a szint végéig gyorsabb a vágó
+  - **hópehely:** 8 másodpercig lassabb minden, ami gurul
+  - **óra:** +10 másodperc
+  - **pajzs:** egy bukást kivéd, a vágó visszakerül a vonal elejére
 - Minden szint más mintás terítőn játszódik, tizenkét háttér váltja egymást (a kódban: `CLOTHS`).
-- Bármelyik már elért szint újra játszható a szintválasztóval.
+- A kártyákon a szint nevére nyomva megnyílik a pályaválasztó, ahol bármelyik már elért szint újra játszható. Teszteléshez a webcím végére írt `#teszt` mind a 100 szintet megnyitja.
 
 A szint és a rekordok annak a böngészőnek a tárolójában maradnak, ahol játszol.
 
