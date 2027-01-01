@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Derelyevágó</title>
-<meta name="claude:search" content="Ügyességi böngészős játék: egy derelyevágó kereket kell nyilakkal irányítani, és leszelni a tészta 80 százalékát egy perc alatt úgy, hogy a guruló cseresznye ne érjen a vágásvonalhoz. Szintenként nehezedik: gyorsabb vagy több cseresznye, kikerülendő diók. Kékfestő terítő, sárga tészta, piros cseresznye. Hasonló játékok: Xonix, Qix, JezzBall, területfoglaló játék.">
+<meta name="claude:search" content="Ügyességi böngészős játék: egy derelyevágó kereket kell nyilakkal irányítani, és leszelni a tészta 80 százalékát egy perc alatt úgy, hogy a guruló cseresznye ne érjen a vágásvonalhoz. 100 egyre nehezebb szint: gyorsabb és több cseresznye, kikerülendő diók, teleportkapuk, lekvár, hangya. Kékfestő terítő, sárga tészta, piros cseresznye. Hasonló játékok: Xonix, Qix, JezzBall, területfoglaló játék.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@500;700;800&display=swap">
 <style>
@@ -39,7 +39,7 @@ header button:disabled{opacity:.5;cursor:default}
   <h1>Derelyevágó</h1>
   <button id="again" disabled>Újra</button>
   <button id="pause" disabled>Szünet</button>
-  <div id="meter"><span id="lv">1. szint</span><div id="bar"><div id="fill"></div><div id="goal"></div></div><span id="pct">0%</span><span id="clock" role="timer" aria-label="Hátralévő idő">1:00</span></div>
+  <div id="meter"><span id="lv" aria-label="Szint">1 / 100</span><div id="bar"><div id="fill"></div><div id="goal"></div></div><span id="pct">0%</span><span id="clock" role="timer" aria-label="Hátralévő idő">1:00</span></div>
 </header>
 <style>
 #stage{position:relative;display:grid;place-items:center;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -49,7 +49,8 @@ canvas{display:block}
 #card h2{margin:0 0 8px;font-size:30px;line-height:1.05;font-weight:800}
 #card p{margin:0 0 14px;white-space:pre-line}
 #go{background:var(--red);color:#fff;width:100%;min-height:52px;font-size:20px}
-#snd,#first{width:100%;margin-top:10px;background:#e3e8fb;font-size:16px}
+#pick{display:flex;align-items:center;gap:10px;margin-top:10px}#pick[hidden]{display:none}#pick b{flex:1;font-size:18px}#pick button{width:52px;background:#e3e8fb;font-size:22px}#pick button:disabled{opacity:.4;cursor:default}
+#snd{width:100%;margin-top:10px;background:#e3e8fb;font-size:16px}
 #card small{display:block;margin-top:12px;font-size:14px}
 </style>
 <main id="stage">
@@ -59,7 +60,7 @@ canvas{display:block}
     <p id="cp">Vezesd át a kereket a tésztán. Ha a vágás széltől szélig ér, leesik az a darab, amelyiken nincs cseresznye.
 Egy perced van 80%-ot leszelni. Ha a cseresznye a félkész vágáshoz ér, vége.</p>
     <button id="go">Indulhat</button>
-    <button id="first" hidden>Kezdés az 1. szintről</button>
+    <div id="pick" hidden><button id="pm" aria-label="Előző szint">−</button><b id="pl">1. szint</b><button id="pp" aria-label="Következő szint">+</button></div>
     <button id="snd" aria-pressed="true">Hang: be</button>
     <small id="cs">Nyilak a billentyűzeten vagy lent, vagy húzd az ujjad a pályán. A kerék addig megy, amíg másik irányt nem adsz.</small>
   </div>
@@ -88,9 +89,9 @@ const cv=$('c'), g=cv.getContext('2d'), calm=matchMedia('(prefers-reduced-motion
 // mentés és betöltés a böngésző tárolójából (szint, rekordok, hang)
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('derelye-'+k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem('derelye-'+k,JSON.stringify(v))}catch{}};
-let level=load('level',1), best=load('best',{}), sound=load('sound',true);
-let TOTAL=1, grid, cut, balls, nuts, k, trail, queue=[], state='ready', time=0, cuts=0, pieces=[], boom=null, next=null;
-let S=10, dpr=1, tex, layer;
+let level=Math.min(100,load('level',1)), top=Math.min(100,Math.max(level,load('top',1))), best=load('best',{}), sound=load('sound',true);
+let TOTAL=1, grid, cut, balls, nuts, gates=[], flashes=[], jams=[], jam, rollers=[], fallen=[], drawT=0, k, trail, queue=[], state='ready', time=0, cuts=0, pieces=[], boom=null, next=null;
+let S=10, dpr=1, base, tex, layer;
 const at=(x,y)=>grid[y*W+x];
 
 /* hang */
@@ -105,20 +106,32 @@ const beep=(f,f2,len,type='triangle',vol=.12)=>{
     o.connect(v).connect(ac.destination);o.start();o.stop(t+len)}catch{}
 };
 
-/* nehézség: minden szint hozzátesz valamit az előzőhöz */
-const NEWS={v:'gyorsabb a cseresznye.',nuts:'két új dió a tésztában. Ha belevágsz, bukta!',balls:'eggyel több cseresznye gurul.'};
-// az l. szint összetétele: sebesség, diók és cseresznyék száma, és mi az újdonság
+/* nehézség: 100 szint, mindegyik gyorsabb az előzőnél, és időnként új akadály is jön */
+const LEVELS=100;
+const NEWS={v:'gyorsabb a cseresznye.',nuts:'gyorsabb cseresznye és egy új dió. Ha belevágsz, bukta!',big:'gyorsabb cseresznye, és az egyik dióból óriásdió lesz.',balls:'gyorsul a tempó, és eggyel több cseresznye gurul.',
+  gate:'teleportkapuk! Ami az egyikbe begurul, a szemköztin jön ki.',last:'az utolsó szint: új óriásdió és két pár teleportkapu.'};
+// a 3-ra és 6-ra végződő szintek különlegességei
+const EXTRA={jam:'szilvalekvár, amiben lelassul a vágó.',roll:'guruló dió. Ha a vágásodhoz vagy a vágóhoz ér, bukta!',ant:'hangya! A vonaladon fut utánad, és ha utolér, bukta.'};
+// az l. szint összetétele: sebesség, diók, óriásdiók és cseresznyék száma, és mi az újdonság
 const plan=l=>{
-  const P={v:10.3,nuts:0,balls:1,news:'v'};
-  for(let n=2;n<=l;n++){
-    let w=['v','nuts','balls'][(n-2)%3];
-    if(w==='nuts'&&P.nuts>=8||w==='balls'&&P.balls>=4)w='v';
-    if(w==='v')P.v=Math.min(26,P.v+(P.v<17?1.6:.7));else P[w]+=w==='nuts'?2:1;
-    P.news=w;
-  }
-  return P;
+  const more=[8,37,67];                                   // ezeken a szinteken jön még egy cseresznye
+  // kapus szintek: 11., 18., 21., 28., 31....; 50 fölött két pár kapu, előtte felváltva vízszintes és függőleges
+  const gate=l>10&&(l%10===1||l%10===8)||l===LEVELS;
+  // 13: lekvár, 23: guruló dió, 33: hangya, majd újra sorban; 70 fölött keverve
+  const t=Math.floor(l/10), mix=l<13||l%10!==3&&l%10!==6?[]:
+    t>8?['jam','roll','ant']:t===8?(l%10===3?['roll','ant']:['jam','roll']):t===7?(l%10===3?['jam','roll']:['jam','ant']):[['jam','roll','ant'][(t-1)%3]];
+  return{
+    jam:mix.includes('jam')?(l>50?3:2):0, roll:mix.includes('roll')?(l>50?2:1):0, ant:mix.includes('ant')?20+l*.03:0, mix,
+    gates:!gate?'':l>50?'xy':l%10===1?'x':'y',
+    v:10.3+8.5*((l-1)/(LEVELS-1))**.6,                     // eleinte nagyobb, később apróbb lépésekben gyorsul
+    nuts:Math.floor((l+5)/10), big:Math.floor(l/20),       // új dió: 5., 15., 25...; óriásdió: 20., 40., 60...
+    balls:1+more.filter(x=>l>=x).length,
+    news:l===LEVELS?'last':gate?'gate':more.includes(l)?'balls':l%10===5?'nuts':l%20===0?'big':'v'
+  };
 };
-const sum=l=>{const P=plan(l);return`${l}. szint: ${P.balls} cseresznye${P.nuts?`, ${P.nuts} dió`:''}.${P.nuts?' Ha dióba vágsz, bukta.':''}`};
+// a következő szint újdonsága egy mondatban
+const tell=l=>{const P=plan(l);return P.mix.length>1?'keverék: '+P.mix.map(m=>({jam:'lekvár',roll:'guruló dió',ant:'hangya'})[m]).join(' és ')+'.':P.mix.length?EXTRA[P.mix[0]]:NEWS[P.news]};
+const sum=l=>{const P=plan(l);return`${P.balls} cseresznye${P.nuts?`, ${P.nuts} dió${P.big?` (ebből ${P.big} óriás)`:''}`:''}${P.gates?`, ${P.gates.length} pár teleportkapu`:''}${P.jam?', lekvárfoltok':''}${P.roll?`, ${P.roll} guruló dió`:''}${P.ant?', hangya':''}.${P.nuts?' Ha dióba vágsz, bukta.':''}`};
 
 /* pálya */
 // új pálya: tészta, cseresznyék, diók, vágó, óra alaphelyzetbe
@@ -131,20 +144,42 @@ const reset=()=>{
     const a=Math.PI/4+(Math.random()-.5)*.5+Math.floor(Math.random()*4)*Math.PI/2;
     balls.push({x:W*(n+1)/(P.balls+1),y:H/2-5-(n%2)*5,vx:Math.cos(a)*P.v,vy:Math.sin(a)*P.v,v:P.v,rot:n});
   }
-  for(let t=0;t<3000&&nuts.length<P.nuts;t++){
-    const x=6+Math.floor(Math.random()*(W-12)),y=6+Math.floor(Math.random()*(H-14));   // a dió közepe
-    if(balls.some(b=>Math.hypot(b.x-x-.5,b.y-y-.5)<5)||nuts.some(n=>Math.hypot(n.x-x,n.y-y)<(t<1500?8:6)))continue;
-    nuts.push({x,y,a:Math.random()*3,bare:false});
-    for(let d=0;d<9;d++)grid[(y-1+Math.floor(d/3))*W+x-1+d%3]=NUT;
+  // diók: először az óriások (5×5 cella), aztán a kicsik (3×3); ha nem férnek el, újrapróbálja
+  for(let all=0;all<60&&nuts.length<P.nuts;all++){
+    nuts=[];
+    for(let t=0;t<1500&&nuts.length<P.nuts;t++){
+      const h=nuts.length<P.big?2:1,x=6+Math.floor(Math.random()*(W-12)),y=6+Math.floor(Math.random()*(H-14));
+      if(balls.some(b=>Math.hypot(b.x-x-.5,b.y-y-.5)<4+h)||nuts.some(n=>Math.max(Math.abs(n.x-x),Math.abs(n.y-y))<n.h+h+(all<30?4:3)))continue;
+      nuts.push({x,y,h,a:Math.random()*3,bare:false});
+    }
   }
-  TOTAL=(W-2)*(H-2)-9*nuts.length;
+  TOTAL=(W-2)*(H-2);
+  for(const n of nuts){TOTAL-=(2*n.h+1)**2;for(let y=-n.h;y<=n.h;y++)for(let x=-n.h;x<=n.h;x++)grid[(n.y+y)*W+n.x+x]=NUT}
+  // kapupárok: ax='x' bal–jobb, ax='y' fent–lent; a és b közötti szakasz nyitott
+  gates=[...P.gates].map(ax=>{const len=10,a=4+Math.floor(Math.random()*((ax==='x'?H:W)-8-len));return{ax,a,b:a+len,open:true}});
+  flashes=[];fallen=[];drawT=0;
+  // lekvárfoltok: elforgatott ellipszisek; jam[i]=1, ahol a vágó lelassul
+  jams=[];jam=new Uint8Array(W*H);
+  for(let t=0;t<400&&jams.length<P.jam;t++){
+    const q={x:7+Math.random()*(W-14),y:7+Math.random()*(H-14),a:4.5+Math.random()*2,b:3+Math.random()*1.5,r:Math.random()*3};
+    if(jams.every(o=>Math.hypot(o.x-q.x,o.y-q.y)>10))jams.push(q);
+  }
+  for(let i=0;i<W*H;i++)if(jams.some(q=>{const x=i%W+.5-q.x,y=Math.floor(i/W)+.5-q.y,c=Math.cos(q.r),n=Math.sin(q.r);return((x*c+y*n)/q.a)**2+((y*c-x*n)/q.b)**2<1}))jam[i]=1;
+  // guruló diók: lassú, mozgó akadályok
+  rollers=[];
+  for(let t=0;t<800&&rollers.length<P.roll;t++){
+    const x=4+Math.random()*(W-8),y=4+Math.random()*(H-14),a=Math.PI/4+Math.floor(Math.random()*4)*Math.PI/2;
+    if(hits(x,y,false,2)||balls.some(b=>Math.hypot(b.x-x,b.y-y)<5)||rollers.some(o=>Math.hypot(o.x-x,o.y-y)<6))continue;
+    rollers.push({x,y,v:4.5,vx:Math.cos(a)*4.5,vy:Math.sin(a)*4.5,r:1.35,rot:0,nut:true});
+  }
+  dress();
   k={x:W>>1,y:H-1,nx:W>>1,ny:H-1,p:0,dir:0,moving:false,go:false};
   trail=[];queue=[];cut=0;time=0;cuts=0;pieces=[];boom=null;
   paintLayer();hud();
 };
 const pct=()=>Math.floor(cut/TOTAL*100);
 // fejléc: százalék, sáv, szint
-const hud=()=>{$('pct').textContent=pct()+'%';$('fill').style.transform=`scaleX(${cut/TOTAL})`;$('lv').textContent=level+'. szint'};
+const hud=()=>{$('pct').textContent=pct()+'%';$('fill').style.transform=`scaleX(${cut/TOTAL})`;$('lv').textContent=level+' / '+LEVELS;$('pl').textContent=level+'. szint';$('pm').disabled=level<2;$('pp').disabled=level>=top};
 
 // visszaszámláló; az utolsó tíz másodpercben piros és csipog
 const clock=()=>{
@@ -185,7 +220,9 @@ const close=()=>{
   while(q.length){const i=q.pop();for(const j of[i-1,i+1,i-W,i+W])if(!seen[j]&&grid[j]===0){seen[j]=1;q.push(j)}}
   const off=[];
   for(let i=0;i<W*H;i++)if(grid[i]===LINE||(grid[i]===0&&!seen[i])){off.push(i);grid[i]=CUT}
-  for(const n of nuts){n.bare=true;for(let y=-2;y<3;y++)for(let x=-2;x<3;x++)if(at(n.x+x,n.y+y)===0)n.bare=false}
+  for(const n of nuts){n.bare=true;const q=n.h+1;for(let y=-q;y<=q;y++)for(let x=-q;x<=q;x++)if(at(n.x+x,n.y+y)===0)n.bare=false}
+  // a leeső darabbal a rajta lévő guruló dió is leesik
+  rollers=rollers.filter(o=>at(Math.floor(o.x),Math.floor(o.y))!==CUT||(fallen.push({...o,t:0}),false));
   cut+=off.length;cuts++;trail=[];
   dropPiece(off);paintLayer();hud();beep(300,900,.16);
   if(cut/TOTAL*100>=GOAL)win();
@@ -193,7 +230,7 @@ const close=()=>{
 
 /* cseresznye */
 // hozzáér-e az (x,y) közepű cseresznye a falhoz vagy dióhoz, illetve line esetén a készülő vágáshoz
-const hits=(x,y,line)=>{
+const hits=(x,y,line,R=.95)=>{
   for(let cy=Math.floor(y-R);cy<=Math.floor(y+R);cy++)for(let cx=Math.floor(x-R);cx<=Math.floor(x+R);cx++){
     if(cx<0||cy<0||cx>=W||cy>=H){if(!line)return true;continue}
     const c=at(cx,cy);if(line?c!==LINE:c!==CUT&&c!==NUT)continue;
@@ -209,37 +246,63 @@ const bounce=(ball,ax)=>{
   c=(Math.sign(ball.vx)||1)*Math.max(.38,Math.abs(c));s=(Math.sign(ball.vy)||1)*Math.max(.38,Math.abs(s));
   const n=ball.v/Math.hypot(c,s);ball.vx=c*n;ball.vy=s*n;
 };
+// teleport: ha a cseresznye kapunál éri el a pálya szélét, és odaát van még tészta, visszaadja az új helyét (különben null)
+const warp=(ball,ax,pos,other)=>{
+  const size=ax==='x'?W:H,v=ax==='x'?ball.vx:ball.vy,low=pos-R<1&&v<0,high=pos+R>size-1&&v>0;
+  if(ball.nut||!low&&!high||!gates.some(q=>q.ax===ax&&other>q.a&&other<q.b))return null;
+  const to=low?size-1.02-R:1.02+R;
+  if(ax==='x'?hits(to,other):hits(other,to))return null;
+  flashes.push(ax==='x'?{x:pos,y:other,t:0}:{x:other,y:pos,t:0},ax==='x'?{x:to,y:other,t:0}:{x:other,y:to,t:0});
+  beep(700,1500,.12,'sine',.08);return to;
+};
 // egy cseresznye mozgatása dt másodperccel
 const moveBall=(ball,dt)=>{
-  const x=ball.x+ball.vx*dt;if(hits(x,ball.y))bounce(ball,'vx');else ball.x=x;
-  const y=ball.y+ball.vy*dt;if(hits(ball.x,y))bounce(ball,'vy');else ball.y=y;
+  const x=ball.x+ball.vx*dt;if(hits(x,ball.y,false,ball.r)){const to=warp(ball,'x',x,ball.y);if(to===null)bounce(ball,'vx');else ball.x=to}else ball.x=x;
+  const y=ball.y+ball.vy*dt;if(hits(ball.x,y,false,ball.r)){const to=warp(ball,'y',y,ball.x);if(to===null)bounce(ball,'vy');else ball.y=to}else ball.y=y;
   ball.rot+=ball.vx*dt*.5;
 };
 // a vágókerék pontos helye két cella között
 const head=()=>[k.x+(k.moving?(k.nx-k.x)*k.p:0)+.5,k.y+(k.moving?(k.ny-k.y)*k.p:0)+.5];
-// egy időlépés; a dt*16 a vágó sebessége (cella/másodperc)
+// hol tart a hangya a vonalon (cellában mérve); negatív, amíg el nem indul
+const antAt=()=>{const P=plan(level);return P.ant?(drawT-(P.jam?1.6:1))*P.ant:-1e9};
+// egy időlépés; a 16 a vágó sebessége, a 7 a lekvárban (cella/másodperc)
 const step=dt=>{
   time+=dt;
   if(time>=LIMIT)return lose('Lejárt az egy perc.');
   if(!k.moving){k.p=0;choose()}
   if(state!=='play')return;
-  if(k.moving){k.p+=dt*16;if(k.p>=1){k.p-=1;arrive();if(state==='play'&&!k.moving)choose()}}
+  if(k.moving){const i=k.ny*W+k.nx;k.p+=dt*(jam[i]&&grid[i]===0?7:16);if(k.p>=1){k.p-=1;arrive();if(state==='play'&&!k.moving)choose()}}
   if(state!=='play')return;
-  for(const b of balls)moveBall(b,dt);
+  for(const o of rollers)moveBall(o,dt);
+  for(const b of balls){
+    moveBall(b,dt);
+    for(const o of rollers){                                // a cseresznye visszapattan a guruló dióról
+      const x=b.x-o.x,y=b.y-o.y,d=Math.hypot(x,y)||1,v=(b.vx*x+b.vy*y)/d;
+      if(d<R+o.r&&v<0){b.vx-=2*v*x/d;b.vy-=2*v*y/d}
+    }
+  }
+  drawT=trail.length?drawT+dt:0;
+  if(trail.length){
+    const[x,y]=head(),o=rollers.find(o=>hits(o.x,o.y,true,o.r)||Math.hypot(x-o.x,y-o.y)<o.r+.3);
+    if(o)return lose('A guruló dió elkapta a vágást.',o);
+    if(antAt()>=trail.length-1+(k.moving?k.p:0))return lose('Utolért a hangya. Rövidebb vágásokkal elfutsz előle.',{x,y});
+  }
   if(trail.length){const[x,y]=head(),b=balls.find(b=>hits(b.x,b.y,true)||Math.hypot(x-b.x,y-b.y)<R+.3);if(b)lose('A cseresznye nekigurult a vágásnak.',b)}
 };
 
 /* állapotok */
 // a pálya fölötti kártya (kezdés, szünet, győzelem, vége)
-const card=(t,p,b,s,f,first)=>{$('first').hidden=!first||level<2;$('ct').textContent=t;$('cp').textContent=p;$('go').textContent=b;$('cs').textContent=s;next=f;$('card').hidden=false;$('pause').disabled=true;$('again').disabled=state!=='pause'};
+const card=(t,p,b,s,f,first)=>{$('pick').hidden=!first||top<2;$('ct').textContent=t;$('cp').textContent=p;$('go').textContent=b;$('cs').textContent=s;next=f;$('card').hidden=false;$('pause').disabled=true;$('again').disabled=state!=='pause'};
 const play=()=>{state='play';$('card').hidden=true;$('pause').disabled=$('again').disabled=false;document.activeElement?.blur();queue=[]};
 const secs=t=>t.toFixed(1).replace('.',',')+' mp';
 // győzelem: rekord mentése, következő szint
 const win=()=>{
   state='over';$('again').disabled=$('pause').disabled=true;beep(520,1050,.45);
   const old=best[level],rec=!old||time<old;if(rec){best[level]=time;save('best',best)}
-  const done=level;level++;save('level',level);
-  setTimeout(()=>card('Nyertél!',`${pct()}% leszelve, ${cuts} vágással, ${secs(time)} alatt.\nKövetkezik: ${NEWS[plan(level).news]}`,`Tovább: ${level}. szint`,
+  const done=level;
+  if(done===LEVELS){setTimeout(()=>card('Mind a 100 megvan!',`Végigvitted a játékot. Az utolsó szint: ${pct()}%, ${secs(time)}.`,'Még egyszer','Bármelyik szintet újrajátszhatod.',()=>{reset();play()},true),650);return}
+  level++;top=Math.max(top,level);save('level',level);save('top',top);
+  setTimeout(()=>card('Nyertél!',`${pct()}% leszelve, ${cuts} vágással, ${secs(time)} alatt.\nKövetkezik: ${tell(level)}`,`Tovább: ${level}. szint`,
     rec?`Új rekord: ${done}. szint.`:`Rekordod ezen a szinten: ${secs(old)}.`,()=>{reset();play()}),650);
 };
 // vereség: why az indok, where a robbanás helye (időtúllépésnél nincs)
@@ -248,7 +311,9 @@ const lose=(why,where)=>{
   setTimeout(()=>card('Vége',`${why}\n${pct()}%-ig jutottál.`,'Újra',!where?'Nagyobb szeletekkel gyorsabban haladsz.':level>1?'Ugyanez a szint indul újra.':'Kisebb szeletekkel biztonságosabb.',()=>{reset();play()},true),800);
 };
 const pause=()=>{if(state!=='play')return;state='pause';card('Szünet','A cseresznye és az óra is megvár.','Folytatom','',()=>play())};
-$('first').onclick=()=>{level=1;save('level',1);reset();play()};
+// szintválasztó: bármelyik már elért szint újra játszható
+const pick=d=>{level=Math.max(1,Math.min(top,level+d));save('level',level);reset();$('cs').textContent=sum(level)};
+$('pm').onclick=()=>pick(-1);$('pp').onclick=()=>pick(1);
 $('go').onclick=()=>next?next():play();
 $('pause').onclick=pause;
 const restart=()=>{if(state==='play'||state==='pause'){reset();play()}};
@@ -295,6 +360,20 @@ const makeTex=()=>{
   let r=7;const rnd=()=>(r=r*16807%2147483647)/2147483647;
   for(let i=0;i<46;i++){x.fillStyle=i%2?'rgba(255,255,255,.2)':'rgba(214,158,70,.13)';x.beginPath();x.ellipse(rnd()*w,rnd()*h,S*(1+rnd()*3),S*(.6+rnd()*1.5),rnd()*3,0,7);x.fill()}
   for(let i=0;i<420;i++){x.fillStyle=i%4?'rgba(255,255,255,.75)':'rgba(190,130,50,.4)';x.beginPath();x.arc(rnd()*w,rnd()*h,S*(.04+rnd()*.07),0,7);x.fill()}
+  base=c;dress();
+};
+// a tészta képe a szint lekvárfoltjaival
+const dress=()=>{
+  if(!base)return;
+  const[c,x]=canvas();x.drawImage(base,0,0,W*S,H*S);
+  for(const q of jams){
+    x.save();x.translate(q.x*S,q.y*S);x.rotate(q.r);
+    x.fillStyle='#4b1a52';x.beginPath();x.ellipse(0,S*.15,q.a*S*1.04,q.b*S*1.06,0,0,7);x.fill();
+    const m=x.createRadialGradient(-q.a*S*.3,-q.b*S*.4,0,0,0,q.a*S);m.addColorStop(0,'#a259ab');m.addColorStop(1,'#6b2a73');
+    x.fillStyle=m;x.beginPath();x.ellipse(0,0,q.a*S,q.b*S,0,0,7);x.fill();
+    x.strokeStyle='rgba(255,255,255,.55)';x.lineWidth=S*.3;x.lineCap='round';x.beginPath();x.ellipse(0,0,q.a*S*.72,q.b*S*.66,0,3.6,4.9);x.stroke();
+    x.restore();
+  }
   tex=c;
 };
 // a tésztából csak azokat a cellákat rajzolja ki, amelyekre a test igaz
@@ -306,8 +385,10 @@ const masked=test=>{
 const tint=(src,col)=>{const[c,x]=canvas();x.drawImage(src,0,0,W*S,H*S);x.globalCompositeOperation='source-in';x.fillStyle=col;x.fillRect(0,0,W*S,H*S);return c};
 // a megmaradt tészta képe, árnyékkal és vastagsággal
 const paintLayer=()=>{
+  // egy kapupár addig él, amíg mindkét végénél maradt tészta
+  for(const q of gates){q.open=false;for(let i=q.a;i<q.b;i++)if(q.ax==='x'?at(1,i)!==CUT&&at(W-2,i)!==CUT:at(i,1)!==CUT&&at(i,H-2)!==CUT)q.open=true}
   if(!tex)return;
-  const top=masked(i=>grid[i]!==CUT&&!(grid[i]===NUT&&nuts.some(n=>n.bare&&Math.abs(n.x-i%W)<2&&Math.abs(n.y-Math.floor(i/W))<2))),side=tint(top,'#c98b3a'),sh=tint(top,'rgba(8,16,60,.45)'),[c,x]=canvas();
+  const top=masked(i=>grid[i]!==CUT&&!(grid[i]===NUT&&nuts.some(n=>n.bare&&Math.abs(n.x-i%W)<=n.h&&Math.abs(n.y-Math.floor(i/W))<=n.h))),side=tint(top,'#c98b3a'),sh=tint(top,'rgba(8,16,60,.45)'),[c,x]=canvas();
   x.drawImage(sh,S*.35,S*.75,W*S,H*S);x.drawImage(side,0,S*.35,W*S,H*S);x.drawImage(top,0,0,W*S,H*S);layer=c;
 };
 // a leeső darab animációjának indítása
@@ -329,16 +410,45 @@ const drawWheel=(x,y)=>{
   g.strokeStyle='#1a2250';g.lineWidth=S*.12;g.stroke();
   g.fillStyle='#cf1430';g.beginPath();g.arc(0,0,S*.32,0,7);g.fill();g.restore();
 };
+// kapupár: nyitva fénylik és fut rajta a csík, zárva halvány
+const drawGate=q=>{
+  g.save();g.lineCap='round';g.globalAlpha=q.open?1:.3;
+  for(const far of[0,1]){
+    const line=()=>{const c=(far?(q.ax==='x'?W:H)-.5:.5)*S;g.beginPath();if(q.ax==='x'){g.moveTo(c,(q.a+.4)*S);g.lineTo(c,(q.b-.4)*S)}else{g.moveTo((q.a+.4)*S,c);g.lineTo((q.b-.4)*S,c)}g.stroke()};
+    g.strokeStyle='#fff';g.lineWidth=S*1.15;line();
+    g.strokeStyle=q.ax==='x'?'#00a78e':'#ef6a00';g.lineWidth=S*.8;line();
+    if(q.open){g.strokeStyle='#fff';g.lineWidth=S*.26;g.setLineDash([S*.5,S*1.1]);g.lineDashOffset=calm.matches?0:-time*S*4;line();g.setLineDash([])}
+  }
+  g.restore();
+};
 // dió
 const drawNut=n=>{
-  const r=S*1.75;g.save();g.translate((n.x+.5)*S,(n.y+.5)*S);
+  const r=S*(n.r||(n.h*2+1)*.583),m0=n.nut?0:.5;g.save();g.translate((n.x+m0)*S,(n.y+m0)*S);
   g.fillStyle='rgba(50,25,5,.4)';g.beginPath();g.ellipse(r*.12,r*.22,r,r,0,0,7);g.fill();
-  g.rotate(n.a);const m=g.createRadialGradient(-r*.3,-r*.35,r*.1,0,0,r*1.05);m.addColorStop(0,'#c58a4c');m.addColorStop(.6,'#8f5726');m.addColorStop(1,'#57300f');
+  g.rotate(n.nut?n.rot:n.a);const m=g.createRadialGradient(-r*.3,-r*.35,r*.1,0,0,r*1.05);m.addColorStop(0,'#c58a4c');m.addColorStop(.6,'#8f5726');m.addColorStop(1,'#57300f');
   g.fillStyle=m;g.beginPath();g.ellipse(0,0,r,r*.92,0,0,7);g.fill();
   g.strokeStyle='#4a270b';g.lineCap='round';g.lineWidth=S*.2;g.beginPath();g.moveTo(-r,0);g.quadraticCurveTo(0,-r*.16,r,0);g.stroke();
   g.lineWidth=S*.11;g.beginPath();
   for(const q of[-1,1])for(let i=-2;i<3;i++){g.moveTo(i*r*.33,q*r*.18);g.quadraticCurveTo(i*r*.33+r*.16,q*r*.4,i*r*.27,q*r*.62)}
   g.stroke();g.restore();
+};
+// guruló dió: piros karika jelzi, hogy mozog
+const drawRoller=o=>{
+  drawNut(o);g.strokeStyle='#cf1430';g.lineWidth=S*.22;g.setLineDash([S*.8,S*.55]);g.lineDashOffset=-o.rot*S*2;
+  g.beginPath();g.arc(o.x*S,o.y*S,(o.r+.3)*S,0,7);g.stroke();g.setLineDash([]);
+};
+// hangya a vonalon, d cellányira a kezdőponttól
+const drawAnt=d=>{
+  const i=Math.max(0,Math.min(trail.length-1,Math.floor(d))),a=trail[i],b=trail[i+1]||[k.moving?k.nx:k.x,k.moving?k.ny:k.y],f=Math.max(0,Math.min(1,d-i));
+  const p=trail[i-1]||a,ang=Math.atan2(b[1]-a[1]||(b[0]===a[0]?a[1]-p[1]:0),b[0]-a[0]||(b[1]===a[1]?a[0]-p[0]:0));
+  g.save();g.translate((a[0]+(b[0]-a[0])*f+.5)*S,(a[1]+(b[1]-a[1])*f+.5)*S);g.rotate(ang);
+  for(const[col,w]of[['#fff',.34],['#2a0d06',0]]){
+    g.strokeStyle=g.fillStyle=col;g.lineWidth=S*(.16+w);g.lineCap='round';g.beginPath();
+    for(const q of[-1,1])for(let n=-1;n<2;n++){const t=Math.sin(time*40+n*2+q)*.18;g.moveTo(n*S*.25,0);g.lineTo((n*.5+t)*S,q*S*.95)}
+    g.stroke();
+    for(const[x,r]of[[-.75,.5],[0,.34],[.62,.4]]){g.beginPath();g.arc(x*S,0,S*(r+w/2),0,7);g.fill()}
+  }
+  g.restore();
 };
 // cseresznye
 const drawBall=ball=>{
@@ -353,7 +463,9 @@ const drawBall=ball=>{
 const draw=dt=>{
   g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,cv.width,cv.height);g.translate(PAD*S,PAD*S);
   g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=2;g.strokeRect(S*.5,S*.5,(W-1)*S,(H-1)*S);
-  g.drawImage(layer,0,0,W*S,H*S);
+  g.drawImage(layer,0,0,W*S,H*S);gates.forEach(drawGate);
+  flashes=flashes.filter(f=>(f.t+=dt*2.5)<1);
+  for(const f of flashes){g.strokeStyle=`rgba(255,255,255,${1-f.t})`;g.lineWidth=S*.5;g.beginPath();g.arc(f.x*S,f.y*S,S*(1+f.t*3),0,7);g.stroke()}
   pieces=pieces.filter(p=>(p.t+=dt*1.5)<1);
   for(const p of pieces){const e=p.t*p.t;g.save();g.globalAlpha=1-e;g.translate(p.x,p.y+e*S*7);g.rotate(p.r*e*.3);g.scale(1-e*.35,1-e*.35);g.drawImage(p.c,-p.x,-p.y,W*S,H*S);g.restore()}
   const[hx,hy]=head();
@@ -364,7 +476,11 @@ const draw=dt=>{
     g.strokeStyle=boom?'#cf1430':'#1f3aa0';g.lineWidth=S*.5;g.stroke();
     g.strokeStyle='#fff';g.lineWidth=S*.14;g.setLineDash([S*.35,S*.45]);g.stroke();g.setLineDash([]);
   }
-  nuts.forEach(drawNut);balls.forEach(drawBall);drawWheel(hx,hy);
+  nuts.forEach(drawNut);rollers.forEach(drawRoller);
+  fallen=fallen.filter(f=>(f.t+=dt*1.8)<1);
+  for(const f of fallen){g.globalAlpha=1-f.t;drawNut({...f,y:f.y+f.t*f.t*6,r:f.r*(1-f.t*.5)});g.globalAlpha=1}
+  if(trail.length&&plan(level).ant)drawAnt(antAt());
+  balls.forEach(drawBall);drawWheel(hx,hy);
   if(boom){boom.t+=dt;const t=Math.min(1,boom.t*1.8);g.fillStyle=`rgba(207,20,48,${1-t})`;
     for(let i=0;i<10;i++){const a=i*.628;g.beginPath();g.arc((boom.x+Math.cos(a)*t*5)*S,(boom.y+Math.sin(a)*t*5)*S,S*.5*(1-t*.5),0,7);g.fill()}}
 };
@@ -384,7 +500,7 @@ const loop=t=>{
   clock();if(layer)draw(dt);
   requestAnimationFrame(loop);
 };
-const start=d=>{if(d?.level)level=d.level;sndText();reset();if(level>1){$('first').hidden=false;$('cs').textContent=sum(level)}const ro=new ResizeObserver(fit);ro.observe($('stage'));fit();requestAnimationFrame(loop)};
+const start=d=>{if(d?.level){level=Math.min(100,d.level);top=Math.max(top,level)}sndText();reset();if(top>1){$('pick').hidden=false;$('cs').textContent=sum(level)}const ro=new ResizeObserver(fit);ro.observe($('stage'));fit();requestAnimationFrame(loop)};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({level}));
 hot?.ready?hot.ready(start):start(hot?.data??{});
 }
