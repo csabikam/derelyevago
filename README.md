@@ -1,6 +1,6 @@
 # Derelyevágó
 
-Böngészőben futó ügyességi játék: szeld le a tészta 80%-át egy perc alatt úgy, hogy a guruló cseresznye ne érjen a félkész vágáshoz.
+Böngészőben futó ügyességi játék: szeld le a tészta nagy részét egy perc alatt úgy, hogy a guruló cseresznye ne érjen a félkész vágáshoz.
 
 ## Indítás
 
@@ -19,6 +19,7 @@ Egy nyomás elég: a vágó addig megy, amíg másik irányt nem adsz, vagy a p�
 
 - Ha a vágás széltől szélig ér, leesik az a darab, amelyiken nincs cseresznye.
 - Vesztettél, ha a cseresznye a készülő vágáshoz ér, ha akadályba vagy fémlemezbe vágsz, ha bezárod magad a saját vonaladba, vagy ha lejár az egy perc.
+- A cél az 1. szinten a tészta 80%-a, és szintenként egyenletesen csökken, a 100.-on már csak 65%.
 - 100 szint van, mindegyik gyorsabb az előzőnél. Tízszintenként új akadály jön (5., 15., 25...), húszanként az egyik óriásira nő (20., 40...), a 8., 37. és 67. szinten pedig még egy cseresznye.
 - Teleportkapus szintek: a 11.-től minden 1-re és 8-ra végződő szint, és a 100. Ami az egyik kapun kigurul, a szemköztin jön vissza. 50 fölött két pár kapu van. Ha az egyik végénél levágod a tésztát, a kapu bezárul.
 - A 3-ra és 6-ra végződő szinteken a 13.-tól felváltva jön:
@@ -50,4 +51,4 @@ A „Saját zene” gombbal bárki betöltheti a saját MP3-ait, ezek csak az ő
 
 ## Kód
 
-Minden az `index.html` fájlban van, a függvények fölött megjegyzés írja le, mit csinálnak. A nehézséget a `plan`, az időt a `LIMIT`, a célt a `GOAL` állítja.
+Minden az `index.html` fájlban van, a függvények fölött megjegyzés írja le, mit csinálnak. A nehézséget a `plan`, az időt a `LIMIT`, a célt a `goalOf` állítja.

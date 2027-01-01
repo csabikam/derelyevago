@@ -62,7 +62,7 @@ canvas{display:block}
     <h2 id="ct">Szeld le a tésztát!</h2>
     <div id="stars" hidden></div>
     <p id="cp">Vezesd át a vágót a tésztán. Ha a vágás széltől szélig ér, leesik az a darab, amelyiken nincs cseresznye.
-Egy perced van 80%-ot leszelni. Ha a cseresznye a félkész vágáshoz ér, vége.</p>
+Egy perced van, a cél <b id="gt">80%</b>. Ha a cseresznye a félkész vágáshoz ér, vége.</p>
     <button id="go">Indulhat</button>
     <div id="pick"><button id="pm" aria-label="Előző szint">−</button><button id="pl" aria-haspopup="dialog">1. szint</button><button id="pp" aria-label="Következő szint">+</button></div>
     <div id="audio"><button id="snd" aria-pressed="true">Hang: be</button><button id="mus" aria-pressed="true" hidden>Zene: be</button><button id="own">Saját zene</button></div>
@@ -104,7 +104,7 @@ Egy perced van 80%-ot leszelni. Ha a cseresznye a félkész vágáshoz ér, vég
 <script>
 {
 let W=34, H=38;                                            // a pálya mérete cellában; a képernyő alakjához igazodik (size)
-const $=i=>document.getElementById(i), PAD=.1, R=.95, GOAL=80, LIMIT=60;
+const $=i=>document.getElementById(i), PAD=.1, R=.95, LIMIT=60;
 const DX=[0,1,0,-1], DY=[-1,0,1,0], CUT=1, LINE=2, NUT=3;      // cella: 0 tészta, 1 levágva, 2 készülő vágás, 3 dió
 const cv=$('c'), g=cv.getContext('2d'), calm=matchMedia('(prefers-reduced-motion:reduce)');
 // mentés és betöltés a böngésző tárolójából (szint, rekordok, hang)
@@ -133,6 +133,9 @@ const beep=(f,f2,len,type='triangle',vol=.12)=>{
 
 /* nehézség: 100 szint, mindegyik gyorsabb az előzőnél, és időnként új akadály is jön */
 const LEVELS=100;
+// hány százalékot kell levágni: az 1. szinten 80, a 100.-on 65, közte szintenként egyenletesen csökken
+const goalOf=l=>80-15*(l-1)/(LEVELS-1);
+const goalText=l=>(Math.round(goalOf(l)*10)/10).toString().replace('.',',')+'%';
 const NEWS={v:'gyorsabb a cseresznye.',nuts:'gyorsabb cseresznye és egy új akadály. Ha belevágsz, bukta!',big:'gyorsabb cseresznye, és az egyik akadály óriásira nő.',balls:'gyorsul a tempó, és eggyel több cseresznye gurul.',
   gate:'teleportkapuk! Ami az egyikbe begurul, a szemköztin jön ki.',last:'az utolsó szint: két pár teleportkapu és a végső főellenség.'};
 NEWS.boss='főellenség! Az óriásparadicsom minden vágástól összemegy, de egyre gyorsabb.';
@@ -166,7 +169,7 @@ const plan=l=>{
 };
 // a következő szint újdonsága egy mondatban
 const tell=l=>{const P=plan(l);return P.mix.length>1?'keverék: '+P.mix.map(m=>({jam:'lekvár',roll:'guruló dió',ant:'hangya'})[m]).join(' és ')+'.':P.mix.length?EXTRA[P.mix[0]]:NEWS[P.news]};
-const sum=l=>{const P=plan(l);return`${P.boss?'Főellenség'+(P.balls>1?` és ${P.balls-1} cseresznye`:''):P.balls+(P.cans?' paradicsom':' cseresznye')}${P.nuts?`, ${P.nuts} akadály${P.big?` (ebből ${P.big} óriás)`:''}`:''}${P.gates?`, ${P.gates.length} pár teleportkapu`:''}${P.jam?', lekvárfoltok':''}${P.roll?`, ${P.roll} guruló dió`:''}${P.ant?', hangya':''}${P.cans?`, ${P.cans} konzervdoboz`:''}${P.plates?`, ${P.plates} fémlemez${P.covers?` (${P.covers} búvólemez)`:''}`:''}.${P.nuts?(toolOf(l)==='toro'?' A diókat feltörheted, a többi akadály bukta.':' Ha akadályba vágsz, bukta.'):''}`};
+const sum=l=>{const P=plan(l);return`Cél: ${goalText(l)}. ${P.boss?'Főellenség'+(P.balls>1?` és ${P.balls-1} cseresznye`:''):P.balls+(P.cans?' paradicsom':' cseresznye')}${P.nuts?`, ${P.nuts} akadály${P.big?` (ebből ${P.big} óriás)`:''}`:''}${P.gates?`, ${P.gates.length} pár teleportkapu`:''}${P.jam?', lekvárfoltok':''}${P.roll?`, ${P.roll} guruló dió`:''}${P.ant?', hangya':''}${P.cans?`, ${P.cans} konzervdoboz`:''}${P.plates?`, ${P.plates} fémlemez${P.covers?` (${P.covers} búvólemez)`:''}`:''}.${P.nuts?(toolOf(l)==='toro'?' A diókat feltörheted, a többi akadály bukta.':' Ha akadályba vágsz, bukta.'):''}`};
 
 /* háttérzene
    A játékkal együtt járó zenék listája: tedd a fájlt a zene mappába, és írd ide, pl. ['zene/1.mp3','zene/2.mp3'].
@@ -322,7 +325,7 @@ const reset=()=>{
 };
 const pct=()=>Math.min(100,Math.floor(cut/TOTAL*100));
 // fejléc: százalék, sáv, szint
-const hud=()=>{$('pct').textContent=pct()+'%';$('fill').style.transform=`scaleX(${Math.min(1,cut/TOTAL)})`;$('lv').textContent=level+' / '+LEVELS;$('lv').setAttribute('aria-label',`Pályaválasztó, most a ${level}. szint`);$('pl').textContent=level+'. szint';$('pm').disabled=level<2;$('pp').disabled=level>=(TEST?LEVELS:top)};
+const hud=()=>{$('goal').style.left=goalOf(level)+'%';if($('gt'))$('gt').textContent=goalText(level);$('pct').textContent=pct()+'%';$('fill').style.transform=`scaleX(${Math.min(1,cut/TOTAL)})`;$('lv').textContent=level+' / '+LEVELS;$('lv').setAttribute('aria-label',`Pályaválasztó, most a ${level}. szint`);$('pl').textContent=level+'. szint';$('pm').disabled=level<2;$('pp').disabled=level>=(TEST?LEVELS:top)};
 
 // visszaszámláló; az utolsó tíz másodpercben piros és csipog
 const clock=()=>{
@@ -397,7 +400,7 @@ const close=()=>{
   const line=trail;
   cut+=off.length;cuts++;trail=[];
   dropPiece(off);paintLayer();hud();beep(300,900,.16);reward(off.length,line);
-  if(cut/TOTAL*100>=GOAL)win();
+  if(cut/TOTAL*100>=goalOf(level))win();
 };
 
 /* jutalom a vágásért: pont, kombó, morzsák, rengés; a főellenség összemegy és gyorsul */
@@ -604,7 +607,7 @@ const win=()=>{
   const done=level;
   if(done===LEVELS){setTimeout(()=>{card('Mind a 100 megvan!',`Végigvitted a játékot!\n${stat}`,'Még egyszer','Bármelyik szintet újrajátszhatod.',()=>{reset();play()});shine()},900);return}
   level++;if(done<=top){top=Math.max(top,level);save('level',level);save('top',top)}   // a tesztelve átugrott szintek nem számítanak haladásnak
-  setTimeout(()=>{card(boss?'Legyőzted!':'Nyertél!',`${stat}\nKövetkezik: ${tell(level)}${toolOf(level)!==toolOf(done)?` Új eszköz: ${TOOLS[toolOf(level)].n.toLowerCase()}, ${TOOLS[toolOf(level)].d}.`:''}`,`Tovább: ${level}. szint`,
+  setTimeout(()=>{card(boss?'Legyőzted!':'Nyertél!',`${stat}\nKövetkezik (cél: ${goalText(level)}): ${tell(level)}${toolOf(level)!==toolOf(done)?` Új eszköz: ${TOOLS[toolOf(level)].n.toLowerCase()}, ${TOOLS[toolOf(level)].d}.`:''}`,`Tovább: ${level}. szint`,
     rec?`Új pontrekord a(z) ${done}. szinten!`:`Rekordod a(z) ${done}. szinten: ${old.p} pont.`,()=>{reset();play()});shine();$('pl').textContent=level+'. szint';$('pm').disabled=false},900);
 };
 // vereség: why az indok, where a robbanás helye (időtúllépésnél nincs)
