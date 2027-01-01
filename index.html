@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Derelyevágó</title>
-<meta name="claude:search" content="Ügyességi böngészős játék: egy derelyevágó kereket kell nyilakkal irányítani, és leszelni a tészta 80 százalékát egy perc alatt úgy, hogy a guruló cseresznye ne érjen a vágásvonalhoz. 100 egyre nehezebb szint: gyorsabb és több cseresznye, kikerülendő akadályok, teleportkapuk, lekvár, hangya, fémlemez, paradicsomkonzerv, bónuszok. Szintenként más mintás terítő, sárga tészta, piros cseresznye. Hasonló játékok: Xonix, Qix, JezzBall, területfoglaló játék.">
+<meta name="claude:search" content="Ügyességi böngészős játék: egy derelyevágó kereket kell nyilakkal irányítani, és leszelni a tészta 80 százalékát egy perc alatt úgy, hogy a guruló nasi ne érjen a vágásvonalhoz. 100 egyre nehezebb szint: gyorsabb és több nasi, kikerülendő akadályok, teleportkapuk, lekvár, hangya, fémlemez, paradicsomkonzerv, bónuszok. Szintenként más mintás terítő, sárga tészta, guruló cseresznye, eper, csoki és cukorka. Hasonló játékok: Xonix, Qix, JezzBall, területfoglaló játék.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@500;700;800&display=swap">
 <style>
@@ -57,12 +57,12 @@ canvas{display:block}
 #card small{display:block;margin-top:12px;font-size:14px}
 </style>
 <main id="stage">
-  <canvas id="c" role="img" aria-label="Játéktér: tészta, rajta guruló cseresznye és a vágókerék"></canvas>
+  <canvas id="c" role="img" aria-label="Játéktér: tészta, rajta guruló nasi és a vágókerék"></canvas>
   <div id="card" role="status">
     <h2 id="ct">Szeld le a tésztát!</h2>
     <div id="stars" hidden></div>
-    <p id="cp">Vezesd át a vágót a tésztán. Ha a vágás széltől szélig ér, leesik az a darab, amelyiken nincs cseresznye.
-Egy perced van, a cél <b id="gt">80%</b>. Ha a cseresznye a félkész vágáshoz ér, vége.</p>
+    <p id="cp">Vezesd át a vágót a tésztán. Ha a vágás széltől szélig ér, leesik az a darab, amelyiken nincs guruló nasi.
+Egy perced van, a cél <b id="gt">80%</b>. Ha a nasi a félkész vágáshoz ér, vége.</p>
     <button id="go">Indulhat</button>
     <div id="pick"><button id="pm" aria-label="Előző szint">−</button><button id="pl" aria-haspopup="dialog">1. szint</button><button id="pp" aria-label="Következő szint">+</button></div>
     <div id="audio"><button id="snd" aria-pressed="true">Hang: be</button><button id="mus" aria-pressed="true" hidden>Zene: be</button><button id="own">Saját zene</button></div>
@@ -136,18 +136,18 @@ const LEVELS=100;
 // hány százalékot kell levágni: az 1. szinten 80, a 100.-on 65, közte szintenként egyenletesen csökken
 const goalOf=l=>80-15*(l-1)/(LEVELS-1);
 const goalText=l=>(Math.round(goalOf(l)*10)/10).toString().replace('.',',')+'%';
-const NEWS={v:'gyorsabb a cseresznye.',nuts:'gyorsabb cseresznye és egy új akadály. Ha belevágsz, bukta!',big:'gyorsabb cseresznye, és az egyik akadály óriásira nő.',balls:'gyorsul a tempó, és eggyel több cseresznye gurul.',
+const NEWS={v:'gyorsabb a gurulás.',nuts:'gyorsabb gurulás és egy új akadály. Ha belevágsz, bukta!',big:'gyorsabb gurulás, és az egyik akadály óriásira nő.',balls:'gyorsul a tempó, és eggyel több nasi gurul.',
   gate:'teleportkapuk! Ami az egyikbe begurul, a szemköztin jön ki.',last:'az utolsó szint: két pár teleportkapu és a végső főellenség.'};
 NEWS.boss='főellenség! Az óriásparadicsom minden vágástól összemegy, de egyre gyorsabb.';
-NEWS.bonus='gyorsabb cseresznye, de jönnek a bónuszok! Menj át rajtuk a vágóval.';
+NEWS.bonus='gyorsabb gurulás, de jönnek a bónuszok! Menj át rajtuk a vágóval.';
 NEWS.can='paradicsomkonzerv! A paradicsom begurul a nyitott végén, bent nem látod, aztán a maga szögében jön ki.';
-NEWS.cover='búvólemez! A cseresznye bebújik alá, ott pattog, aztán kiugrik. Ha belevágsz, bukta.';
-NEWS.plate='fémlemez! A cseresznye átgurul rajta, de ha belevágsz, bukta.';
+NEWS.cover='búvólemez! A nasi bebújik alá, ott pattog, aztán kiugrik. Ha belevágsz, bukta.';
+NEWS.plate='fémlemez! A nasi átgurul rajta, de ha belevágsz, bukta.';
 // a 3-ra és 6-ra végződő szintek különlegességei
 const EXTRA={jam:'szilvalekvár, amiben lelassul a vágó.',roll:'guruló dió. Ha a vágásodhoz vagy a vágóhoz ér, bukta!',ant:'hangya! A vonaladon fut utánad, és ha utolér, bukta.'};
 // az l. szint összetétele: sebesség, diók, óriásdiók és cseresznyék száma, és mi az újdonság
 const plan=l=>{
-  const more=[8,37,67];                                   // ezeken a szinteken jön még egy cseresznye
+  const more=[8,37,67];                                   // ezeken a szinteken jön még egy nasi
   // kapus szintek: 11., 18., 21., 28., 31....; 50 fölött két pár kapu, előtte felváltva vízszintes és függőleges
   const gate=l>10&&(l%10===1||l%10===8)||l===LEVELS;
   // 13: lekvár, 23: guruló dió, 33: hangya, majd újra sorban; 70 fölött keverve
@@ -170,7 +170,8 @@ const plan=l=>{
 };
 // a következő szint újdonsága egy mondatban
 const tell=l=>{const P=plan(l);return (l===17?'akna! Amennyi a szám rajta, olyan sugarú körben minden akadályt lerobbant. És ':'')+(P.mix.length>1?'keverék: '+P.mix.map(m=>({jam:'lekvár',roll:'guruló dió',ant:'hangya'})[m]).join(' és ')+'.':P.mix.length?EXTRA[P.mix[0]]:NEWS[P.news])};
-const sum=l=>{const P=plan(l);return`Cél: ${goalText(l)}. ${P.boss?'Főellenség'+(P.balls>1?` és ${P.balls-1} cseresznye`:''):P.balls+(P.cans?' paradicsom':' cseresznye')}${P.nuts?`, ${P.nuts} akadály${P.big?` (ebből ${P.big} óriás)`:''}`:''}${P.gates?`, ${P.gates.length} pár teleportkapu`:''}${P.jam?', lekvárfoltok':''}${P.roll?`, ${P.roll} guruló dió`:''}${P.ant?', hangya':''}${P.mines?', akna':''}${P.cans?`, ${P.cans} konzervdoboz`:''}${P.plates?`, ${P.plates} fémlemez${P.covers?` (${P.covers} búvólemez)`:''}`:''}.${P.nuts?(toolOf(l)==='toro'?' A diókat feltörheted, a többi akadály bukta.':' Ha akadályba vágsz, bukta.'):''}`};
+const names=(l,a,b)=>Array.from({length:b-a},(_,i)=>sweet(l,a+i)).join(', ');
+const sum=l=>{const P=plan(l);return`Cél: ${goalText(l)}. ${P.boss?'Főellenség'+(P.balls>1?' és '+names(l,1,P.balls):''):'Gurul: '+(P.cans?P.balls+' paradicsom':names(l,0,P.balls))}${P.nuts?`, ${P.nuts} akadály${P.big?` (ebből ${P.big} óriás)`:''}`:''}${P.gates?`, ${P.gates.length} pár teleportkapu`:''}${P.jam?', lekvárfoltok':''}${P.roll?`, ${P.roll} guruló dió`:''}${P.ant?', hangya':''}${P.mines?', akna':''}${P.cans?`, ${P.cans} konzervdoboz`:''}${P.plates?`, ${P.plates} fémlemez${P.covers?` (${P.covers} búvólemez)`:''}`:''}.${P.nuts?(toolOf(l)==='toro'?' A diókat feltörheted, a többi akadály bukta.':' Ha akadályba vágsz, bukta.'):''}`};
 
 /* háttérzene
    A játékkal együtt járó zenék listája: tedd a fájlt a zene mappába, és írd ide, pl. ['zene/1.mp3','zene/2.mp3'].
@@ -247,6 +248,14 @@ const aim=()=>{
 // az akadályok fajtái: dió, vas csavaranya, fűrészlap; 50 alatt szintenként váltakoznak, fölötte keverednek
 const KINDS=['dio','vas','fur'];
 
+/* guruló nasik: r a sugár cellában; minél nagyobb, annál lassabb (v a sebesség szorzója) */
+const SWEETS={
+  cseresznye:{a:'A cseresznye',r:.95,v:1}, eper:{a:'Az eper',r:1.25,v:.8},
+  cukorka:{a:'A cukorka',r:.74,v:1.22}, csoki:{a:'A csoki',r:1.6,v:.64}
+};
+// az l. szint n. nasija: szintenként más a sorrend, így egy pályán is keverednek
+const sweet=(l,n)=>Object.keys(SWEETS)[(l-1+n)%4];
+
 /* pálya */
 // hány cella széles és magas legyen a pálya, hogy a tészta kitöltse a fejléc és a gombok közti helyet
 const size=()=>{
@@ -265,6 +274,7 @@ const reset=()=>{
   for(let n=0;n<P.balls;n++){
     const a=Math.PI/4+(Math.random()-.5)*.5+Math.floor(Math.random()*4)*Math.PI/2;
     balls.push({x:W*(n+1)/(P.balls+1),y:H/2-5-(n%2)*5,vx:Math.cos(a)*P.v,vy:Math.sin(a)*P.v,v:P.v,rot:n});
+    if(!P.cans&&!(P.boss&&!n)){const b=balls[n],q=SWEETS[b.kind=sweet(level,n)];b.r=q.r;b.v*=q.v;b.vx*=q.v;b.vy*=q.v;b.y=Math.max(q.r+1.5,b.y)}
   }
   if(P.boss){const b=balls[0];b.boss=true;b.r=2.7;b.v*=.8;b.vx*=.8;b.vy*=.8;b.hurt=0}
   crumbs=[];quake=score=combo=0;lastCut=-9;near=false;
@@ -346,8 +356,8 @@ const clock=()=>{
 /* vágó */
 // melyik konzervben van az (x,y) pont vagy cella
 const canAt=(x,y)=>cans.find(c=>!c.gone&&x>=c.x&&x<c.x+c.w&&y>=c.y&&y<c.y+c.h);
-// cseresznye vagy paradicsom gurul-e ezen a szinten
-const fruit=()=>cans.length?'A paradicsom':'A cseresznye';
+// nasi vagy paradicsom gurul-e ezen a szinten
+const fruit=b=>cans.length?'A paradicsom':b?SWEETS[b.kind].a:'A nasi';
 // melyik akadály van az (x,y) cellán
 const nutAt=(x,y)=>nuts.find(n=>Math.abs(n.x-x)<=n.h&&Math.abs(n.y-y)<=n.h);
 // diótörő: a feltört dió helyén tészta (vagy terítő) marad, és pont jár érte
@@ -388,7 +398,7 @@ const arrive=()=>{
   if(at(k.x,k.y)===CUT){if(trail.length)close()}
   else{if(!trail.length)trail.push([k.x-DX[k.dir],k.y-DY[k.dir]]);grid[k.y*W+k.x]=LINE;trail.push([k.x,k.y])}
 };
-// vágás lezárása: a cseresznye nélküli rész leesik
+// vágás lezárása: a nasi nélküli rész leesik
 const close=(extra=[])=>{
   balls.forEach(unstick);rollers.forEach(unstick);
   // elárasztás a cseresznyétől: amit nem ér el, az leesik
@@ -434,8 +444,8 @@ const reward=(n,line)=>{
 // a három csillag feltételei: győzelem, gyorsaság, kevés vágás
 const goals=l=>({t:30+Math.floor(l/10),n:6+plan(l).balls});
 
-/* cseresznye */
-// hozzáér-e az (x,y) közepű cseresznye a falhoz vagy dióhoz, illetve line esetén a készülő vágáshoz
+/* nasi */
+// hozzáér-e az (x,y) közepű nasi a falhoz vagy dióhoz, illetve line esetén a készülő vágáshoz
 const hits=(x,y,line,R=.95)=>{
   for(let cy=Math.floor(y-R);cy<=Math.floor(y+R);cy++)for(let cx=Math.floor(x-R);cx<=Math.floor(x+R);cx++){
     if(cx<0||cy<0||cx>=W||cy>=H){if(!line)return true;continue}
@@ -462,7 +472,7 @@ const bounce=(ball,ax)=>{
   c=(Math.sign(ball.vx)||1)*Math.max(.38,Math.abs(c));s=(Math.sign(ball.vy)||1)*Math.max(.38,Math.abs(s));
   const n=ball.v/Math.hypot(c,s);ball.vx=c*n;ball.vy=s*n;
 };
-// teleport: ha a cseresznye kapunál éri el a pálya szélét, és odaát van még tészta, visszaadja az új helyét (különben null)
+// teleport: ha a nasi kapunál éri el a pálya szélét, és odaát van még tészta, visszaadja az új helyét (különben null)
 const warp=(ball,ax,pos,other)=>{
   const size=ax==='x'?W:H,v=ax==='x'?ball.vx:ball.vy,r=rad(ball),low=pos-r<1&&v<0,high=pos+r>size-1&&v>0;
   if(ball.nut||!low&&!high||!gates.some(q=>q.ax===ax&&other>q.a&&other<q.b))return null;
@@ -471,10 +481,10 @@ const warp=(ball,ax,pos,other)=>{
   flashes.push(ax==='x'?{x:pos,y:other,t:0}:{x:other,y:pos,t:0},ax==='x'?{x:to,y:other,t:0}:{x:other,y:to,t:0});
   beep(700,1500,.12,'sine',.08);return to;
 };
-// egy cseresznye mozgatása dt másodperccel
+// egy nasi mozgatása dt másodperccel
 const moveBall=(ball,dt)=>{
-  // búvólemez alatt a cseresznye ball.hide másodpercig a lemez széleiről pattan vissza
-  const q=ball.in,held=q&&ball.hide>0;
+  // búvólemez alatt a nasi ball.hide másodpercig a lemez széleiről pattan vissza
+  const q=ball.in,held=q&&ball.hide>0,R=rad(ball);
   const knock=ax=>{bounce(ball,ax);q.shake=1;beep(190,120,.05,'square',.03)};
   if(ball.boss&&ball.hurt>0)ball.hurt-=dt;
   const x=ball.x+ball.vx*dt;if(held&&(x-R<q.x||x+R>q.x+q.w))knock('vx');else if(hits(x,ball.y,false,ball.r)){const to=warp(ball,'x',x,ball.y);if(to===null)bounce(ball,'vx');else ball.x=to}else ball.x=x;
@@ -566,9 +576,9 @@ const step=dt=>{
       const q=glues.find(q=>Math.hypot(b.x-q.x,b.y-q.y)<q.r+rad(b)-.6);
       if(q){b.glued=q;b.stuck=b.boss?3:6;beep(240,110,.18,'sine',.12);toasts.push({x:b.x,y:b.y,s:'Beleragadt!',c:BONUS.glue.c,t:0})}
     }
-    for(const o of rollers){                                // a cseresznye visszapattan a guruló dióról
+    for(const o of rollers){                                // a nasi visszapattan a guruló dióról
       const x=b.x-o.x,y=b.y-o.y,d=Math.hypot(x,y)||1,v=(b.vx*x+b.vy*y)/d;
-      if(d<R+o.r&&v<0){b.vx-=2*v*x/d;b.vy-=2*v*y/d}
+      if(d<rad(b)+o.r&&v<0){b.vx-=2*v*x/d;b.vy-=2*v*y/d}
     }
   }
   drawT=trail.length?drawT+dt:0;                            // a hangya is lassul a jégtől
@@ -579,7 +589,7 @@ const step=dt=>{
     if(antAt()>=trail.length-1+(k.moving?k.p:0))return lose('Utolért a hangya. Rövidebb vágásokkal elfutsz előle.',{x,y});
   }
   if(trail.length&&!(fx.ghost>0)){const[x,y]=head(),b=balls.find(b=>hits(b.x,b.y,true,rad(b))||Math.hypot(x-b.x,y-b.y)<rad(b)+.3);
-    if(b)lose((b.boss?'A főellenség':fruit())+' nekigurult a vágásnak.',b);
+    if(b)lose((b.boss?'A főellenség':fruit(b))+' nekigurult a vágásnak.',b);
     else if(!near&&trail.length>3)near=balls.some(b=>hits(b.x,b.y,true,rad(b)+.5));   // hajszálon múlt
   }
 };
@@ -710,7 +720,7 @@ const pause=()=>{if(state!=='play')return;tune.pause();state='pause';card('Szün
 const goTo=l=>{level=Math.max(1,Math.min(TEST?LEVELS:top,l));if(level<=top)save('level',level);reset()};
 const pick=d=>{goTo(level+d);$('go').textContent='Indulhat';$('cs').textContent=sum(level)};
 // pályaválasztó: mind a 100 szint a terítője színével és a különlegességével
-const LABEL={bonus:'bónuszok',can:'konzerv',cover:'búvólemez',plate:'fémlemez',gate:'kapuk',balls:'+1 gyümölcs',nuts:'+1 akadály',big:'óriás',boss:'főellenség',last:'finálé',v:'gyorsabb'};
+const LABEL={bonus:'bónuszok',can:'konzerv',cover:'búvólemez',plate:'fémlemez',gate:'kapuk',balls:'+1 nasi',nuts:'+1 akadály',big:'óriás',boss:'főellenség',last:'finálé',v:'gyorsabb'};
 const label=l=>{const P=plan(l);return l===1?'kezdő':P.mix.length?P.mix.map(m=>({jam:'lekvár',roll:'guruló',ant:'hangya'})[m]).join(', '):LABEL[P.news]};
 const showLevels=()=>{
   const max=TEST?LEVELS:top;
@@ -1104,7 +1114,38 @@ const drawAnt=d=>{
   }
   g.restore();
 };
-// cseresznye
+// nasi
+const rolling=(b,r,tilt,f)=>{                                 // közös keret: árnyék, majd elforgatott rajz
+  g.save();g.translate(b.x*S,b.y*S);g.fillStyle='rgba(120,60,10,.35)';g.beginPath();g.ellipse(r*.22,r*.34,r*1.02,r*.94,0,0,7);g.fill();g.rotate(tilt);f();g.restore();
+};
+const drawBerry=(b,r)=>rolling(b,r,Math.sin(b.rot*.8)*.6,()=>{
+  const m=g.createRadialGradient(-r*.35,-r*.35,r*.1,0,0,r*1.2);m.addColorStop(0,'#ff7d86');m.addColorStop(.5,'#ee2b48');m.addColorStop(1,'#a80f2b');
+  g.beginPath();g.moveTo(0,r*1.12);g.bezierCurveTo(-r*.75,r*.72,-r*1.25,-r*.2,-r*.72,-r*.72);g.quadraticCurveTo(0,-r*1.0,r*.72,-r*.72);g.bezierCurveTo(r*1.25,-r*.2,r*.75,r*.72,0,r*1.12);
+  g.fillStyle=m;g.fill();g.strokeStyle='#86091f';g.lineWidth=r*.07;g.stroke();
+  g.fillStyle='#ffe38a';for(const[x,y]of[[-.5,-.22],[0,-.3],[.5,-.22],[-.28,.12],[.28,.12],[-.52,.18],[.52,.18],[0,.46],[-.2,.72],[.2,.72]]){g.beginPath();g.ellipse(x*r,y*r,r*.06,r*.1,0,0,7);g.fill()}
+  g.fillStyle='#3a9a35';g.strokeStyle='#1f6420';g.lineWidth=r*.05;g.beginPath();for(let i=0;i<=10;i++){const a=Math.PI+i*Math.PI/10,d=i%2?.42:.86;g.lineTo(Math.cos(a)*d*r,-r*.56+Math.sin(a)*d*r*.5+(i%2?0:r*.14))}g.lineTo(0,-r*.3);g.closePath();g.fill();g.stroke();
+  g.strokeStyle='#3a9a35';g.lineWidth=r*.16;g.lineCap='round';g.beginPath();g.moveTo(0,-r*.8);g.lineTo(r*.14,-r*1.16);g.stroke();
+});
+const drawCandy=(b,r)=>rolling(b,r,b.rot,()=>{
+  for(const q of[-1,1]){                                   // a papír két csavart vége
+    g.fillStyle='#ffd23f';g.strokeStyle='#a86a00';g.lineWidth=r*.1;g.lineJoin='round';g.beginPath();g.moveTo(q*r*.8,0);g.lineTo(q*r*1.85,-r*.72);g.lineTo(q*r*1.6,0);g.lineTo(q*r*1.85,r*.72);g.closePath();g.fill();g.stroke();
+  }
+  g.fillStyle='#fff';g.beginPath();g.arc(0,0,r,0,7);g.fill();
+  g.fillStyle='#0aa3b5';for(let i=0;i<5;i++){const a=i*Math.PI*2/5;g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(Math.cos(a)*r*.6,Math.sin(a)*r*.6,Math.cos(a+.5)*r,Math.sin(a+.5)*r);g.arc(0,0,r,a+.5,a+1.13);g.quadraticCurveTo(Math.cos(a+.63)*r*.6,Math.sin(a+.63)*r*.6,0,0);g.fill()}
+  g.strokeStyle='#05606b';g.lineWidth=r*.11;g.beginPath();g.arc(0,0,r,0,7);g.stroke();
+  g.fillStyle='rgba(255,255,255,.8)';g.beginPath();g.ellipse(-r*.35,-r*.45,r*.26,r*.14,-.7,0,7);g.fill();
+});
+const drawChoc=(b,r)=>rolling(b,r,Math.sin(b.rot*.5)*.5,()=>{
+  const a=r*.86,box=(x,y,w,h,q)=>{g.beginPath();g.moveTo(x+q,y);g.arcTo(x+w,y,x+w,y+h,q);g.arcTo(x+w,y+h,x,y+h,q);g.arcTo(x,y+h,x,y,q);g.arcTo(x,y,x+w,y,q);g.closePath()};
+  box(-a,-a,2*a,2*a,r*.16);g.fillStyle='#5a2d14';g.fill();g.strokeStyle='#2f1406';g.lineWidth=r*.07;g.stroke();
+  for(const x of[-1,0])for(const y of[-1,0]){
+    box(x*a+r*.07,y*a+r*.07,a-r*.14,a-r*.14,r*.08);g.fillStyle='#7a4220';g.fill();
+    g.strokeStyle='#b0703f';g.lineWidth=r*.07;g.beginPath();g.moveTo(x*a+r*.12,y*a+a-r*.16);g.lineTo(x*a+r*.12,y*a+r*.12);g.lineTo(x*a+a-r*.16,y*a+r*.12);g.stroke();
+  }
+  g.beginPath();g.moveTo(-a*1.04,r*.2);for(let i=1;i<=6;i++)g.lineTo(-a*1.04+i*a*2.08/6,r*(i%2?.04:.24));g.lineTo(a*1.04,a*1.06);g.lineTo(-a*1.04,a*1.06);g.closePath();   // aranypapír
+  const m=g.createLinearGradient(-a,0,a,a);m.addColorStop(0,'#ffe58a');m.addColorStop(.5,'#eeb422');m.addColorStop(1,'#ffdf70');g.fillStyle=m;g.fill();g.strokeStyle='#8c5a00';g.lineWidth=r*.06;g.stroke();
+  g.fillStyle='#d3163a';g.fillRect(-a*1.02,r*.46,a*2.04,r*.24);
+});
 const drawBall=ball=>{
   const r=rad(ball)*S;
   if(ball.stuck>0){                                        // ragacsos pacni a beleragadt gyümölcs alatt
@@ -1113,6 +1154,7 @@ const drawBall=ball=>{
   }
   if(ball.boss)return drawBoss(ball,r);
   if(cans.length){g.fillStyle='rgba(120,60,10,.35)';g.beginPath();g.ellipse(ball.x*S+r*.25,ball.y*S+r*.4,r*1.05,r*.95,0,0,7);g.fill();return drawTomato(g,ball.x*S,ball.y*S,r*1.05,ball.rot)}
+  if(ball.kind&&ball.kind!=='cseresznye')return({eper:drawBerry,cukorka:drawCandy,csoki:drawChoc})[ball.kind](ball,r);
   g.save();g.translate(ball.x*S,ball.y*S);
   g.fillStyle='rgba(120,60,10,.35)';g.beginPath();g.ellipse(r*.25,r*.4,r,r*.9,0,0,7);g.fill();
   g.save();g.rotate(Math.sin(ball.rot)*.7);g.strokeStyle='#3c7a2c';g.lineWidth=S*.2;g.lineCap='round';g.beginPath();g.moveTo(0,-r*.6);g.quadraticCurveTo(r*.2,-r*1.5,r*.8,-r*1.9);g.stroke();g.restore();
@@ -1153,7 +1195,7 @@ const draw=dt=>{
   for(const f of fallen){g.globalAlpha=1-f.t;drawNut({...f,y:f.y+f.t*f.t*6,r:f.r*(1-f.t*.5)});g.globalAlpha=1}
   if(trail.length&&plan(level).ant)drawAnt(antAt());
   balls.forEach(drawBall);
-  for(const q of plates)if(q.cover&&at(q.x,q.y)===0){      // megremeg, amikor alatta koppan a cseresznye
+  for(const q of plates)if(q.cover&&at(q.x,q.y)===0){      // megremeg, amikor alatta koppan a nasi
     g.save();if(q.shake>0&&!calm.matches)g.translate(Math.sin(time*90)*q.shake*S*.14,0);q.shake=Math.max(0,q.shake-dt*7);drawCover(g,q);g.restore();
   }
   for(const c of cans)if(!c.gone){g.save();if(c.shake>0&&!calm.matches)g.translate(Math.sin(time*90)*c.shake*S*.14,0);c.shake=Math.max(0,c.shake-dt*7);drawCan(g,c);g.restore()}

@@ -1,6 +1,6 @@
 # Derelyevágó
 
-Böngészőben futó ügyességi játék: szeld le a tészta nagy részét egy perc alatt úgy, hogy a guruló cseresznye ne érjen a félkész vágáshoz.
+Böngészőben futó ügyességi játék: szeld le a tészta nagy részét egy perc alatt úgy, hogy a guruló nasi ne érjen a félkész vágáshoz.
 
 ## Indítás
 
@@ -17,19 +17,20 @@ Egy nyomás elég: a vágó addig megy, amíg másik irányt nem adsz, vagy a p�
 
 ## Szabályok
 
-- Ha a vágás széltől szélig ér, leesik az a darab, amelyiken nincs cseresznye.
-- Vesztettél, ha a cseresznye a készülő vágáshoz ér, ha akadályba vagy fémlemezbe vágsz, ha bezárod magad a saját vonaladba, vagy ha lejár az egy perc.
+- Ha a vágás széltől szélig ér, leesik az a darab, amelyiken nincs nasi.
+- Vesztettél, ha a nasi a készülő vágáshoz ér, ha akadályba vagy fémlemezbe vágsz, ha bezárod magad a saját vonaladba, vagy ha lejár az egy perc.
 - A cél az 1. szinten a tészta 80%-a, és szintenként egyenletesen csökken, a 100.-on már csak 65%.
-- 100 szint van, mindegyik gyorsabb az előzőnél. Tízszintenként új akadály jön (5., 15., 25...), húszanként az egyik óriásira nő (20., 40...), a 8., 37. és 67. szinten pedig még egy cseresznye.
+- Négyféle nasi gurul: cukorka, cseresznye, eper és csoki. Minél nagyobb, annál lassabb (a kódban: `SWEETS`).
+- 100 szint van, mindegyik gyorsabb az előzőnél. Tízszintenként új akadály jön (5., 15., 25...), húszanként az egyik óriásira nő (20., 40...), a 8., 37. és 67. szinten pedig még egy nasi.
 - Teleportkapus szintek: a 11.-től minden 1-re és 8-ra végződő szint, és a 100. Ami az egyik kapun kigurul, a szemköztin jön vissza. 50 fölött két pár kapu van. Ha az egyik végénél levágod a tésztát, a kapu bezárul.
 - A 3-ra és 6-ra végződő szinteken a 13.-tól felváltva jön:
   - **lekvárfolt** (13., 16., 43., 46.): a vágó lelassul benne
   - **guruló dió** (23., 26., 53., 56.): bukta, ha a vágáshoz vagy a vágóhoz ér; a leeső darabbal leesik
   - **hangya** (33., 36., 63., 66.): a vonalon fut a vágó után, és ha utoléri, bukta
   - 73-tól ezek keverékei, 93-on és 96-on mindhárom
-- A 9. szinttől minden 4-re és 9-re végződő szinten fémlemez is van: a cseresznye átgurul rajta, de ha belevágsz, bukta. Ha olyan darabon van, ami leesik, vele esik.
-- Az akadály lehet dió, vas csavaranya vagy fűrészlap: mindről visszapattan a cseresznye, és mindegyikbe belevágni bukta.
-- A 4-re végződő szinteken (14.-től) búvólemez is van: a cseresznye bebújik alá, pár másodpercig ott pattog, aztán kijön.
+- A 9. szinttől minden 4-re és 9-re végződő szinten fémlemez is van: a nasi átgurul rajta, de ha belevágsz, bukta. Ha olyan darabon van, ami leesik, vele esik.
+- Az akadály lehet dió, vas csavaranya vagy fűrészlap: mindről visszapattan a nasi, és mindegyikbe belevágni bukta.
+- A 4-re végződő szinteken (14.-től) búvólemez is van: a nasi bebújik alá, pár másodpercig ott pattog, aztán kijön.
 - A 2-re és 7-re végződő szinteken (12.-től, a 37. és 67. kivételével) paradicsom gurul, és konzervdoboz van a pályán: a paradicsom a nyitott végén begurul, bent nem látszik, és szabályos visszapattanással jön ki.
 - A 3. szinttől bónuszok jelennek meg a tésztán, 12 másodpercig vehetők fel a vágóval:
   - **villám:** a szint végéig gyorsabb a vágó
