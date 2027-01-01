@@ -27,7 +27,8 @@ header button{background:var(--blue);color:#fff;padding:0 14px;font-size:15px}
 #bar{flex:1;height:20px;border-radius:10px;background:rgba(0,0,0,.35);position:relative;overflow:hidden}
 #fill{position:absolute;inset:0;background:var(--dough);transform-origin:0 50%;transform:scaleX(0);transition:transform .35s}
 #goal{position:absolute;left:80%;top:0;bottom:0;width:4px;background:#fff}
-#pct{font-size:24px;font-weight:800;width:2.5em;text-align:right;font-variant-numeric:tabular-nums}
+#score{text-align:right;line-height:1.05}#score span{display:block}#aimtxt{font-size:13px;white-space:nowrap;margin-top:2px}
+#pct{font-size:24px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
 #clock{background:#fff;color:var(--ink);border-radius:10px;padding:5px 10px 3px;font-size:20px;line-height:1.2;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
 #clock.hurry{background:var(--red);color:#fff}
 header button:disabled{opacity:.5;cursor:default}
@@ -39,7 +40,7 @@ header button:disabled{opacity:.5;cursor:default}
   <h1>Derelyevágó</h1>
   <button id="again" disabled>Újra</button>
   <button id="pause" disabled>Szünet</button>
-  <div id="meter"><button id="lv" aria-haspopup="dialog">1 / 100</button><div id="bar"><div id="fill"></div><div id="goal"></div></div><span id="pct">0%</span><span id="clock" role="timer" aria-label="Hátralévő idő">1:00</span></div>
+  <div id="meter"><button id="lv" aria-haspopup="dialog">1 / 100</button><div id="bar"><div id="fill"></div><div id="goal"></div></div><div id="score"><span id="pct">0%</span><span id="aimtxt">cél: 80%</span></div><span id="clock" role="timer" aria-label="Hátralévő idő">1:00</span></div>
 </header>
 <style>
 #stage{position:relative;display:grid;place-items:center;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -126,7 +127,7 @@ const firstOpen=()=>{let l=1;while(l<=100&&isDone(l))l++;return l};   // 101, ha
 const reach=()=>Math.min(100,firstOpen()+AHEAD);            // eddig játszhat a játékos
 const limit=()=>test?100:reach();
 let TOTAL=1, grid, cut, balls, nuts, gates=[], flashes=[], jams=[], jam, plates=[], metal, cans=[], bonus=null, fx={}, glues=[], mines=[], waves=[], drops=[], clouds=[], shatter=0, rat=null, talk=null, lastTaunt=-1, toasts=[], crumbs=[], curve=[], quake=0, score=0, combo=0, lastCut=-9, near=false, rollers=[], fallen=[], drawT=0, k, trail, queue=[], state='ready', time=0, cuts=0, pieces=[], boom=null, next=null;
-let S=10, dpr=1, base, tex, layer;
+let baseFor=0, S=10, dpr=1, base, tex, layer;
 const rad=b=>b.r||R;                                        // gyümölcs sugara cellában
 const at=(x,y)=>grid[y*W+x];
 
@@ -180,9 +181,9 @@ const plan=l=>{
   };
 };
 // a következő szint újdonsága egy mondatban
-const tell=l=>{const P=plan(l);return (l===17?'akna! Amennyi a szám rajta, olyan sugarú körben minden akadályt lerobbant. És ':'')+(P.mix.length>1?'keverék: '+P.mix.map(m=>({jam:'lekvár',roll:'guruló dió',ant:'hangya'})[m]).join(' és ')+'.':P.mix.length?EXTRA[P.mix[0]]:NEWS[P.news])};
-const names=(l,a,b)=>Array.from({length:b-a},(_,i)=>sweet(l,a+i)).join(', ');
-const sum=l=>{const P=plan(l);return`Cél: ${goalText(l)}. ${P.boss?'Főellenség'+(P.balls>1?' és '+names(l,1,P.balls):''):'Gurul: '+(P.cans?P.balls+' paradicsom':names(l,0,P.balls))}${P.nuts?`, ${P.nuts} akadály${P.big?` (ebből ${P.big} óriás)`:''}`:''}${P.gates?`, ${P.gates.length} pár teleportkapu`:''}${P.jam?', lekvárfoltok':''}${P.roll?`, ${P.roll} guruló dió`:''}${P.ant?', hangya':''}${P.mines?', akna':''}${P.cans?`, ${P.cans} konzervdoboz`:''}${P.plates?`, ${P.plates} fémlemez${P.covers?` (${P.covers} búvólemez)`:''}`:''}.${P.nuts?(toolOf(l)==='toro'?' A diókat feltörheted, a többi akadály bukta.':' Ha akadályba vágsz, bukta.'):''}`};
+const tell=l=>{const P=plan(l);return (themeOf(l)?`témapálya: ${themeOf(l).n}! `:'')+(l===17?'akna! Amennyi a szám rajta, olyan sugarú körben minden akadályt lerobbant. És ':'')+(P.mix.length>1?'keverék: '+P.mix.map(m=>({jam:'lekvár',roll:'guruló dió',ant:'hangya'})[m]).join(' és ')+'.':P.mix.length?EXTRA[P.mix[0]]:NEWS[P.news])};
+const names=(l,a,b)=>Array.from({length:b-a},(_,i)=>skinOf(l,a+i)?.n||sweet(l,a+i)).join(', ');
+const sum=l=>{const P=plan(l);return`Cél: ${goalText(l)}. ${P.boss?'Főellenség'+(P.balls>1?' és '+names(l,1,P.balls):''):'Gurul: '+(P.cans?P.balls+' paradicsom':names(l,0,P.balls))}${P.nuts?`, ${P.nuts} akadály${P.big?` (ebből ${P.big} óriás)`:''}`:''}${P.gates?`, ${P.gates.length} pár teleportkapu`:''}${P.jam?', lekvárfoltok':''}${P.roll?`, ${P.roll} guruló dió`:''}${P.ant?', hangya':''}${P.mines?', akna':''}${P.cans?`, ${P.cans} konzervdoboz`:''}${P.plates?`, ${P.plates} fémlemez${P.covers?` (${P.covers} búvólemez)`:''}`:''}.${P.nuts?(toolOf(l)==='toro'?(themeOf(l)?` Ezt feltörheted: ${themeOf(l).obst[0].n}. A másik akadály bukta.`:' A diókat feltörheted, a többi akadály bukta.'):' Ha akadályba vágsz, bukta.'):''}`};
 
 /* háttérzene
    A játékkal együtt járó zenék listája: tedd a fájlt a zene mappába, és írd ide, pl. ['zene/1.mp3','zene/2.mp3'].
@@ -220,11 +221,151 @@ const CLOTHS=[
   {c:'#26221f',d:'#0f0d0c',w:96,h:96,m:flower(26,28,10,'#e0263c','#ffcf3a')+flower(74,74,10,'#f2a81d','#c2185b')+flower(76,24,6,'#5aa6e6','#fff')+flower(24,76,6,'#e66aa5','#fff')+'<path d="M44 44q10-10 16-2-8 8-16 2M44 52q-4 12-14 8 4-10 14-8" fill="#3fa357"/>'},   // matyó hímzés
   {c:'#55606c',d:'#2b333c',w:90,h:90,m:'<path d="M10 14l14-6 6 12-12 6zM60 10l16 4-6 12-12-4zM36 44l12-8 10 10-12 10zM8 62l10-4 8 14-14 4zM66 60l14 4-4 16-14-6z" fill="#e9edf1" opacity=".75"/><path d="M44 16l6 4-6 6zM78 40l6 6-10 2zM26 40l-8 6-4-8zM44 74l8 2-4 8z" fill="#f0a58a"/>'}   // terrazzo
 ];
-const cloth=l=>CLOTHS[(l-1)%CLOTHS.length];
+/* tematikus pályák: minden ötödik szint. Egy téma: háttér (c, d, w, h, m mint a terítőknél), dough: a tészta két színe, crust: a perem két színe,
+   side: a tészta oldala, speck: pöttyök, line: a vágásvonal színe, roll: mi gurul (s: melyik nasi mérete), obst: puha és kemény akadály,
+   amb: hangulat (hulló vagy lebegő apróságok), a rajzok [útvonal, kitöltés, körvonal, vastagság] rétegekből állnak, egységnyi sugárra */
+const C=(x,y,r)=>`M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0z`, E=(x,y,a,b)=>`M${x-a} ${y}a${a} ${b} 0 1 0 ${2*a} 0a${a} ${b} 0 1 0 ${-2*a} 0z`, K='#2a2018';
+const swirl=(n,r,f=0)=>{let p='';for(let i=0;i<=n*14;i++){const a=i/14*Math.PI*2+f,d=r*i/(n*14);p+=(i?'L':'M')+(Math.cos(a)*d).toFixed(2)+' '+(Math.sin(a)*d).toFixed(2)}return p};
+const EGG='M0-1.1C.62-1.1.88-.2.88.2A.88.88 0 0 1-.88.2C-.88-.2-.62-1.1 0-1.1z';
+const flakes=(c,o)=>`<g stroke="${c}" stroke-width="1.6" stroke-linecap="round" opacity="${o}"><path d="M20 8v24M9.600 14l20.800 12M30.400 14L9.600 26M17 10l3 3 3-3M17 30l3-3 3 3"/><path d="M58 52v16M51 56l14 8M65 56l-14 8"/></g><circle cx="56" cy="18" r="2" fill="${c}" opacity="${o}"/><circle cx="18" cy="58" r="2.600" fill="${c}" opacity="${o}"/>`;
+const THEMES={
+  tavasz:{n:'Tavasz',c:'#3f9a55',d:'#1f5c33',w:70,h:70,m:'<g stroke="#bff0b8" stroke-width="2.500" fill="none"><path d="M18 50V30M53 66V48"/></g><path d="M10 18q4 4 8 0q4 4 8 0v8q0 8-8 8t-8-8z" fill="#ff7fa8"/><path d="M45 38q4 4 8 0q4 4 8 0v7q0 7-8 7t-8-7z" fill="#ffd24a"/>',
+    dough:['#f6ffdc','#d3eda4'],crust:['#7fae3f','#aed672'],side:'#6f9a35',speck:['#ffffff','#9cc95a'],line:'#c2185b',amb:'petal',
+    roll:[{n:'katica',a:'A katica',s:'cseresznye',spin:1,d:[[C(0,0,1),'#e0262b',K,.08],['M-.72-.7A1 1 0 0 1 .72-.7Q0-.3-.72-.7z',K],['M0-.6V1',0,K,.09],[C(-.45,-.05,.19)+C(.45,-.05,.19)+C(-.36,.5,.16)+C(.36,.5,.16),K],[C(-.28,-.78,.1)+C(.28,-.78,.1),'#fff']]},
+      {n:'méhecske',a:'A méhecske',s:'cukorka',d:[[E(-.35,-.85,.5,.62)+E(.4,-.85,.5,.62),'#e3f6ff','#7aa9bd',.08],[E(0,.05,1.15,.85),'#ffc928',K,.1],['M-.35-.72Q-.55.05-.35.82M.1-.8Q-.05.05.1.88',0,K,.26],[C(.72,-.12,.13),K],['M.55.3Q.75.48.95.25',0,K,.08]]}],
+    obst:[{n:'virág',m:'Virágba vágtál.',d:[[[0,1,2,3,4,5].map(i=>C(+(Math.cos(i*1.047)*.66).toFixed(2),+(Math.sin(i*1.047)*.66).toFixed(2),.44)).join(''),'#ff8fb8','#b8356a',.07],[C(0,0,.42),'#ffd24a','#a86a00',.07]]},
+      {m:'Locsolókannába vágtál.',d:[['M-.6-.35H.5V.9H-.6z','#3d8fd1','#173f66',.09],['M.5.5L1.1-.45',0,'#173f66',.34],['M.5.5L1.08-.42',0,'#3d8fd1',.18],['M.86-.66L1.3-.3','#3d8fd1','#173f66',.2],['M-.6-.1Q-1.15.1-.6.65',0,'#173f66',.16],['M-.45-.35Q-.05-1.05.35-.35',0,'#173f66',.15],['M-.42-.15V.7',0,'#a8d6f5',.13]]}]},
+  husvet:{n:'Húsvét',c:'#8f6cc4',d:'#4f3580',w:76,h:64,m:'<path d="M20 8c8 0 12 12 12 18a12 12 0 0 1-24 0c0-6 4-18 12-18z" fill="#ffe27a"/><path d="M8 24l6-5 6 5 6-5 6 5" stroke="#e85d8a" stroke-width="3" fill="none"/><path d="M58 32c7 0 10 10 10 16a10 10 0 0 1-20 0c0-6 3-16 10-16z" fill="#a8e6c8"/><circle cx="54" cy="48" r="2.500" fill="#fff"/><circle cx="62" cy="48" r="2.500" fill="#fff"/><circle cx="58" cy="40" r="2.500" fill="#fff"/>',
+    dough:['#fffbe8','#ffe6b4'],crust:['#e59ab8','#ffc9dc'],side:'#cf7f9f',speck:['#ffffff','#ffd0e0'],line:'#6a3fb0',amb:'petal',hat:'nyuszi',taunt:['Répát neked, ne ollót!','Ezt a tojást is jobban eltalálnád!'],
+    roll:[{n:'festett tojás',a:'A festett tojás',s:'eper',spin:1,d:[[EGG,'#4ab6e0','#12587a',.08],['M-.82-.1L-.5-.38-.17-.1.17-.38.5-.1.82-.38',0,'#fff',.14],['M-.85.35L-.5.1-.17.35.17.1.5.35.85.1',0,'#ffe04a',.14],[C(-.3,-.66,.09)+C(.3,-.66,.09)+C(0,-.72,.09)+C(-.35,.68,.09)+C(.35,.68,.09)+C(0,.75,.09),'#ff6f9f']]},
+      {n:'csokitojás',a:'A csokitojás',s:'cseresznye',spin:1,d:[[EGG,'#6b3a1c','#32170a',.08],['M-.87.25A.88.88 0 0 0 .87.25L.5.02.17.3-.17.02-.5.3z','#f0b92a','#8c5a00',.06],['M-.35-.72Q-.55-.4-.5-.15',0,'#a8693f',.12]]}],
+    obst:[{n:'répa',m:'Répába vágtál.',d:[['M-.12-.5L-.5-1.15M0-.55V-1.25M.12-.5L.5-1.15',0,'#2f8a34',.22],['M-.55-.5Q0-.85.55-.5Q.45.45 0 1.2Q-.45.45-.55-.5z','#ff8a2a','#9c4400',.08],['M-.4-.15H-.05M.38.1H.08M-.25.45H0',0,'#9c4400',.08]]},
+      {m:'Nekimentél a nyuszinak!',d:[[E(-.34,-.85,.2,.55)+E(.34,-.85,.2,.55),'#f2ece6','#6b5a50',.08],[E(-.34,-.82,.09,.36)+E(.34,-.82,.09,.36),'#ffb3c6'],[E(0,.25,.86,.82),'#f2ece6','#6b5a50',.08],[C(-.3,.08,.11)+C(.3,.08,.11),K],['M-.12.32H.12L0 .46z','#ff7f9f'],['M0 .46V.58Q-.2.72-.3.58M0 .58Q.2.72.3.58',0,'#6b5a50',.07],['M-.13.66H.13V.86H-.13z','#fff','#6b5a50',.05]]}]},
+  part:{n:'Tengerpart',c:'#12a0b8',d:'#07596a',w:90,h:44,m:'<path d="M0 16q11-13 22 0t23 0t22 0t23 0" fill="none" stroke="#fff" stroke-width="3" opacity=".8"/><path d="M0 34q11-13 22 0t23 0t22 0t23 0" fill="none" stroke="#7fe6ee" stroke-width="2.500" opacity=".8"/>',
+    dough:['#fff2c2','#f0d08a'],crust:['#c99a52','#e6c07a'],side:'#b98a45',speck:['#ffffff','#b98a45'],line:'#0b6fa8',amb:'bubble',
+    roll:[{n:'strandlabda',a:'A strandlabda',s:'eper',spin:1,d:[[C(0,0,1),'#fff',K,.07],['M0 0L0-1A1 1 0 0 1 .87-.5zM0 0L.87.5A1 1 0 0 1 0 1zM0 0L-.87.5A1 1 0 0 1-.87-.5z','#e8352b'],['M0 0L.87-.5A1 1 0 0 1 .87.5z','#ffc928'],['M0 0L0 1A1 1 0 0 1-.87.5z','#1f8fe0'],[C(0,0,.18),'#fff',K,.05],[C(0,0,1),0,K,.07]]},
+      {n:'rák',a:'A rák',s:'cseresznye',d:[['M-.7.3L-1.2.7M-.6.55L-.95 1M.7.3L1.200.7M.6.55L.95 1M-.7-.1L-1.05-.5M.7-.1L1.05-.5',0,'#b3261e',.16],[E(0,.15,.85,.62),'#ff5a3c','#8f1a10',.08],[C(-1.05,-.72,.32)+C(1.05,-.72,.32),'#ff5a3c','#8f1a10',.08],['M-1.05-.72L-1.2-1.1M1.05-.72L1.2-1.1',0,'#8f1a10',.1],['M-.25-.4V-.7M.25-.4V-.7',0,'#8f1a10',.1],[C(-.25,-.75,.16)+C(.25,-.75,.16),'#fff','#8f1a10',.05],[C(-.25,-.73,.07)+C(.25,-.73,.07),K],['M-.25.35Q0 .55.25.35',0,'#8f1a10',.08]]}],
+    obst:[{n:'homokvár',m:'Homokvárba vágtál.',d:[['M-1 1V-.2H-.75V0H-.55V-.2H-.35V.1H.35V-.2H.55V0H.75V-.2H1V1z','#dba74f','#7f5516',.08],['M-.4.1V-.65H-.2V-.45H0V-.65H.2V-.45H.4V.1z','#e8ba68','#7f5516',.08],['M-.2 1V.65A.2.2 0 0 1 .2.65V1z','#7f5516'],['M0-.55V-1.2',0,K,.06],['M0-1.2L.5-1 0-.82z','#e8352b']]},
+      {m:'Horgonyba vágtál.',d:[['M0-.7V.95M-.5-.35H.5',0,'#24303c',.3],['M-.95.25Q-.8 1 0 .95Q.8 1 .95.25',0,'#24303c',.3],['M-1.2.45L-.95 0-.62.4zM1.200.45L.95 0 .62.4z','#24303c'],[C(0,-.88,.24),0,'#24303c',.18],['M-.06-.6V.8',0,'#7f93a6',.08]]}]},
+  nyar:{n:'Nyár',c:'#f2a516',d:'#9c4a08',w:80,h:80,m:'<circle cx="40" cy="40" r="14" fill="#fff0a0"/><g stroke="#fff0a0" stroke-width="4" stroke-linecap="round"><path d="M40 12v7M40 61v7M12 40h7M61 40h7M20 20l5 5M55 55l5 5M60 20l-5 5M25 55l-5 5"/></g><circle r="6" fill="#ff7f50"/><circle cx="80" r="6" fill="#ff7f50"/><circle cy="80" r="6" fill="#ff7f50"/><circle cx="80" cy="80" r="6" fill="#ff7f50"/>',
+    dough:['#ff9a94','#f2686c'],crust:['#2c8a3c','#9bdc84'],side:'#1f6a2c',speck:['#2b1512','#2b1512'],line:'#1c5fa8',amb:'spark',hat:'nyari',taunt:['Leégtél, mint a strandon!','Menj, kenj rá naptejet!'],
+    roll:[{n:'citrom',a:'A citrom',s:'cseresznye',spin:1,d:[['M-1.200 0Q-.95-.15-.8-.45Q0-1.15.8-.45Q.95-.15 1.200 0Q.95.15.8.45Q0 1.15-.8.45Q-.95.15-1.200 0z','#ffe23a','#8f7200',.08],['M-.5-.35Q-.1-.65.3-.5',0,'#fffbd0',.14]]},
+      {n:'jégkrém',a:'A jégkrém',s:'eper',d:[['M-.13.6H.13V1.250H-.13z','#e8c48a','#7f5516',.06],['M-.55.65V-.5A.55.6 0 0 1 .55-.5V.65z','#7fe0d0','#14655a',.08],['M-.55-.1V-.5A.55.6 0 0 1 .55-.5V-.1Q.35.15.18-.08Q0 .2-.18-.02Q-.38.2-.55-.1z','#6b3a1c'],['M-.3-.65V-.3',0,'#a8693f',.1]]}],
+    obst:[{n:'ananász',m:'Ananászba vágtál.',d:[['M0-.4L-.55-1.1-.18-.85 0-1.350.18-.85.55-1.1z','#2f8a34','#174d1b',.07],[E(0,.3,.68,.85),'#f2b01e','#7f5200',.08],['M-.55-.1L.4.95M-.62.35L.05 1.1M-.2-.45L.65.55M.55-.1L-.4.95M.62.35L-.05 1.1M.2-.45L-.65.55',0,'#9c6a00',.06]]},
+      {m:'Napernyőbe vágtál.',d:[[C(0,0,1.100),'#fff','#123c66',.08],[[0,2,4,6].map(i=>{const a=i*Math.PI/4,b=a+Math.PI/4;return`M0 0L${(Math.cos(a)*1.1).toFixed(2)} ${(Math.sin(a)*1.1).toFixed(2)}A1.1 1.1 0 0 1 ${(Math.cos(b)*1.1).toFixed(2)} ${(Math.sin(b)*1.1).toFixed(2)}z`}).join(''),'#1f8fe0'],[C(0,0,.16),'#ffc928','#123c66',.06]]}]},
+  tanya:{n:'Tanya',c:'#9c3226',d:'#571710',w:96,h:60,m:'<path d="M0 0h96v3H0zM24 0h3v60h-3zM72 0h3v60h-3z" fill="#701f16"/><path d="M27 3l45 57M72 3L27 60" stroke="#f2e6d0" stroke-width="5"/><path d="M27 3h45v57H27z" fill="none" stroke="#f2e6d0" stroke-width="5"/>',
+    dough:['#fff0b0','#eac65e'],crust:['#8a5a2a','#b98345'],side:'#a8741f',speck:['#fffbe0','#b98a20'],line:'#8f1f14',amb:'straw',
+    roll:[{n:'csibe',a:'A csibe',s:'cukorka',d:[[C(0,.1,1),'#ffd62e','#8f6a00',.09],['M-.1-.88L-.25-1.250.05-1.05.2-1.300.15-.85z','#ffd62e','#8f6a00',.06],[C(-.32,-.1,.13)+C(.32,-.1,.13),K],['M-.18.12H.18L0 .42z','#f07a00','#8f3d00',.05],['M-.95.2Q-1.250.5-.85.7M.95.2Q1.250.5.85.7',0,'#c99a00',.16]]},
+      {n:'malac',a:'A malac',s:'eper',d:[['M-.85-.35L-.95-1.05-.3-.85zM.85-.35L.95-1.05.3-.85z','#ff9fb4','#a33a58',.08],[C(0,0,.98),'#ffb3c4','#a33a58',.08],[E(0,.28,.42,.3),'#ff8aa6','#a33a58',.07],[C(-.15,.28,.08)+C(.15,.28,.08),'#7a1f3a'],[C(-.38,-.2,.11)+C(.38,-.2,.11),K]]}],
+    obst:[{n:'kukorica',m:'Kukoricába vágtál.',d:[['M0-1.2Q.58-.7.5.35Q.35.95 0 1Q-.35.95-.5.35Q-.58-.7 0-1.2z','#ffd62e','#8f6a00',.08],['M-.2-.8V.6M.2-.8V.6M-.45-.4H.45M-.5 0H.5M-.48.35H.48',0,'#b98a00',.06],['M0 1.200Q-.95.8-.75-.3Q-.35.25 0 1.200zM0 1.200Q.95.8.75-.3Q.35.25 0 1.200z','#4f9a3a','#245c18',.07]]},
+      {m:'Patkóba vágtál.',d:[['M-.62.9Q-1.15-.9 0-.95Q1.150-.9.62.9',0,'#2c353e',.56],['M-.62.9Q-1.15-.9 0-.95Q1.150-.9.62.9',0,'#8b98a6',.4],[C(-.72,.35,.07)+C(-.74,-.15,.07)+C(-.42,-.68,.07)+C(.42,-.68,.07)+C(.74,-.15,.07)+C(.72,.35,.07),'#1a2026']]}]},
+  halloween:{n:'Halloween',c:'#3d2166',d:'#1b0d33',w:110,h:80,m:'<path d="M30 30q-4-8-12-6q4 4 1 9q-5-3-9 1q8 1 11 7q3-4 9-4t9 4q3-6 11-7q-4-4-9-1q-3-5 1-9q-8-2-12 6z" fill="#120726"/><circle cx="84" cy="52" r="15" fill="#f7e27a"/><circle cx="79" cy="48" r="3" fill="#dcc255"/><circle cx="89" cy="57" r="4" fill="#dcc255"/>',
+    dough:['#f0a75a','#cc7428'],crust:['#5a2f10','#8a4a1c'],side:'#6b3612',speck:['#ffd9a0','#7a3f12'],line:'#3ddc6a',amb:'bat',dark:true,hat:'tok',taunt:['Huhú! Tőled még a csontváz is röhög!','Ez a vágás ijesztőbb, mint én!'],
+    roll:[{n:'szemgolyó',a:'A szemgolyó',s:'cseresznye',spin:1,d:[[C(0,0,1),'#fffdf5','#6b1420',.08],['M-.95-.2Q-.6-.1-.5.1M-.8.55Q-.5.45-.4.25M.9.35Q.65.3.5.15M.5-.85Q.45-.6.3-.5',0,'#d8303a',.06],[C(0,0,.46),'#37b34a','#14561f',.06],[C(0,0,.22),'#0b0b0b'],[C(-.14,-.16,.1),'#fff']]},
+      {n:'szellem',a:'A szellem',s:'eper',d:[['M-.85 1V-.15A.85.9 0 0 1 .85-.15V1L.5.72.25 1 0 .72-.25 1-.5.72z','#f5f7ff','#5a5f8a',.08],[E(-.3,-.18,.14,.2)+E(.3,-.18,.14,.2)+E(0,.25,.14,.2),'#1b1b33']]}],
+    obst:[{n:'tök',m:'Tökbe vágtál.',d:[['M-.1-.75Q-.05-1.15.25-1.2',0,'#3a6b1f',.24],[E(-.5,.1,.55,.8)+E(.5,.1,.55,.8),'#f07a12','#7a3200',.08],[E(0,.1,.52,.86),'#ff8f24','#7a3200',.07],['M-.5-.1L-.3-.42-.12-.1zM.5-.1L.3-.42.12-.1z','#2b1200'],['M-.6.28H.6Q.4.78 0 .78Q-.4.78-.6.28zM-.22.28V.45H-.05V.28z','#2b1200']]},
+      {m:'Sírkőbe vágtál.',d:[['M-.75 1V-.35A.75.75 0 0 1 .75-.35V1z','#8d95a3','#2b303a',.09],['M0-.65V.15M-.28-.38H.28',0,'#3a404c',.14],['M-.45.42H.45M-.35.65H.35',0,'#5a6270',.09],['M-1 1Q-.8.7-.65 1M.6 1Q.8.65 1 1',0,'#3f8a35',.14]]}]},
+  rusztikus:{n:'Rusztikus',c:'#6e4a2c',d:'#3a2413',w:64,h:64,m:'<path d="M0 0h64v64H0z" fill="#7d5633"/><path d="M0 8h64M0 24h64M0 40h64M0 56h64" stroke="#94693f" stroke-width="5" stroke-dasharray="9 7"/><path d="M8 0v64M24 0v64M40 0v64M56 0v64" stroke="#5c3c20" stroke-width="4" stroke-dasharray="7 9"/>',
+    dough:['#e2bc86','#bd8c4e'],crust:['#6b4220','#94632f'],side:'#6b4220',speck:['#f7e6c8','#6b4220'],line:'#3d5a1f',amb:'ember',
+    roll:[{n:'gomba',a:'A gomba',s:'cseresznye',d:[['M-.32.05H.32L.4.95Q0 1.100-.4.950z','#f5ead8','#6b4a2a',.08],['M-1.050.15A1.050 1.050 0 0 1 1.050.15Q0 .45-1.050.15z','#a8502a','#4d1f0c',.08],[E(-.45,-.3,.16,.12)+E(.3,-.5,.18,.12)+E(.6,-.1,.12,.09),'#e0a070']]},
+      {n:'fokhagyma',a:'A fokhagyma',s:'cukorka',d:[['M0-1.250Q.1-.7.6-.4Q1.200.1.85.65Q.45 1.050 0 .95Q-.45 1.050-.85.65Q-1.200.1-.6-.4Q-.1-.7 0-1.250z','#fbf5ea','#8a7558',.09],['M0-.6Q-.25.3 0 .9M-.2-.5Q-.7.1-.5.8M.2-.5Q.7.1.5.8',0,'#c2a5c9',.07]]},
+      {n:'sajt',a:'A sajt',s:'csoki',d:[['M-1 .55V-.05L.55-.85Q1.050-.5 1-.05V.55z','#ffd257','#8f6a00',.07],['M-1-.05H1',0,'#8f6a00',.06],[C(-.5,.25,.15)+C(.15,.3,.18)+C(.68,.2,.12),'#dba52a'],[E(.35,-.4,.18,.1),'#dba52a']]}],
+    obst:[{n:'kenyér',m:'Kenyérbe vágtál.',d:[[E(0,.1,1.100,.78),'#b8702c','#5a3010',.08],['M-.6-.35Q-.35.05-.55.45M-.1-.5Q.15 0-.05.55M.42-.45Q.65 0 .45.5',0,'#f5d9a0',.17]]},
+      {m:'Serpenyőbe vágtál.',d:[['M.55.55L1.250 1.250',0,'#15181c',.34],[C(-.1,-.1,.95),'#2b3036','#0d0f12',.09],[C(-.1,-.1,.72),'#40474f'],['M-.62-.35Q-.45-.68-.05-.68',0,'#8b96a3',.1]]}]},
+  telapo:{n:'Télapó',c:'#c01f2e',d:'#6b0c17',w:76,h:76,m:flakes('#fff',.75),
+    dough:['#ffffff','#deedf8'],crust:['#8dbcdc','#cfe8f7'],side:'#9dc3de',speck:['#ffffff','#bcd9ec'],line:'#c01f2e',amb:'snow',hat:'mikulas',taunt:['Ho-ho-hó, de béna vagy!','Neked idén csak virgács jár!'],
+    roll:[{n:'mandarin',a:'A mandarin',s:'cseresznye',spin:1,d:[[E(0,.05,1,.92),'#ff9320','#9c4a00',.08],['M-.1-.85Q.1-.6.1-.85M0-.8L-.18-.62M0-.8L.18-.62',0,'#3a7a1f',.12],['M0-.85Q.6-1.300.85-.8Q.4-.6 0-.85z','#4caa35','#1f5c12',.06],['M-.55-.3Q-.35-.55-.1-.55',0,'#ffd29a',.12]]},
+      {n:'puttony',a:'A puttony',s:'eper',d:[['M-.35-.6Q0-.35.35-.6Q1.150.1.85.8Q0 1.200-.85.8Q-1.150.1-.35-.6z','#a8201f','#4d0808',.08],['M-.4-.62Q0-.3.4-.62',0,'#f2c14a',.17],['M-.38-.65Q-.5-1.100-.15-.95Q0-1.200.2-.95Q.5-1.050.38-.65Q0-.42-.38-.65z','#c9302c','#4d0808',.07],['M0 .05L.1.32.38.32.16.5.24.78 0 .6-.24.78-.16.5-.38.32-.1.32z','#f2c14a']]}],
+    obst:[{n:'mézeskalács',m:'Mézeskalácsba vágtál.',d:[[C(0,-.62,.46),'#b8702c','#5a3010',.08],['M-.3-.28H.3Q1.100-.45 1.050-.05Q1 .22.35.15L.62.85Q.45 1.200.1.95L0 .6-.1.95Q-.45 1.200-.62.85L-.35.15Q-1 .22-1.050-.05Q-1.100-.45-.3-.28z','#b8702c','#5a3010',.08],['M-.3-.24H.3L.32.12H-.32z','#b8702c'],[C(-.16,-.7,.07)+C(.16,-.7,.07),'#fff'],['M-.2-.5Q0-.34.2-.5M-.95-.2L-.82.1M.95-.2L.82.1M-.55.8L-.25.75M.55.8L.25.75',0,'#fff',.07],[C(0,-.1,.08)+C(0,.18,.08),'#d8202c']]},
+      {m:'Csizmába vágtál.',d:[['M-.55-.7H.3V.3Q1.100.35 1.050.95H-.55z','#1d1f26','#000',.08],['M-.7-1.050H.45V-.55H-.7z','#fff','#8da0b0',.07],['M-.6.95H1.100V1.120H-.6z','#5a3a20'],['M-.35-.4V.55',0,'#5a6070',.1]]}]},
+  tel:{n:'Tél',c:'#3a78b8',d:'#173f6b',w:76,h:76,m:flakes('#dff2ff',.8),
+    dough:['#f0faff','#bfe0f4'],crust:['#5b9cc9','#a5d3ee'],side:'#6aa6cf',speck:['#ffffff','#8fc2e0'],line:'#123c8a',amb:'snow',
+    roll:[{n:'hógolyó',a:'A hógolyó',s:'cseresznye',spin:1,d:[[C(0,0,1),'#ffffff','#3d7fae',.1],['M-.6.3Q-.2.75.45.6Q.75.3.8-.05Q1 .6.3.9Q-.4.95-.6.3z','#c7e2f2'],[C(-.3,-.35,.1)+C(.25,-.15,.07)+C(-.1,.2,.08),'#a9cfe6']]},
+      {n:'pingvin',a:'A pingvin',s:'eper',d:[['M-.8.1Q-1.300.5-1.050.75M.8.1Q1.300.5 1.050.75',0,'#1c2430',.3],[E(0,0,.85,1.050),'#1c2430','#05080c',.07],['M0-.72Q.7-.85.55.1Q.7.9 0 .92Q-.7.9-.55.1Q-.7-.85 0-.72z','#fff'],[C(-.25,-.38,.11)+C(.25,-.38,.11),K],['M-.18-.18H.18L0 .1z','#ff9320','#8f4a00',.05],[E(-.32,1.020,.25,.12)+E(.32,1.020,.25,.12),'#ff9320','#8f4a00',.05]]}],
+    obst:[{n:'hóember',m:'Hóemberbe vágtál.',d:[[C(0,.45,.72),'#fff','#3d7fae',.08],[C(0,-.48,.5),'#fff','#3d7fae',.08],['M-.5-.85H.5M-.32-.85V-1.300H.32V-.85z','#1c2430','#1c2430',.12],[C(-.16,-.55,.07)+C(.16,-.55,.07)+C(0,.2,.07)+C(0,.5,.07),K],['M0-.44L.5-.32 0-.28z','#ff8a2a'],['M-.45-.08Q0 .15.45-.08',0,'#d8202c',.17]]},
+      {m:'Jégkockába vágtál.',d:[['M-.9-.45L0-.95.9-.45V.55L0 1.050-.9.55z','#9fd8f5','#2c6f9c',.09],['M-.9-.45L0 .05.9-.45L0-.95z','#dff5ff','#2c6f9c',.07],['M0 .05V1.050',0,'#2c6f9c',.07],['M-.65-.1V.4M.3.3L.65.1',0,'#fff',.11]]}]},
+  karacsony:{n:'Karácsony',c:'#14613a',d:'#07351e',w:84,h:84,m:'<path d="M0 20q21 18 42 0t42 0" fill="none" stroke="#0a3d22" stroke-width="3"/><circle cx="10" cy="29" r="5" fill="#ffd23f"/><circle cx="32" cy="29" r="5" fill="#e0262b"/><circle cx="52" cy="13" r="5" fill="#4ab6e0"/><circle cx="74" cy="13" r="5" fill="#ff7fa8"/><path d="M42 44l4 10 11 1-8 7 3 11-10-6-10 6 3-11-8-7 11-1z" fill="#ffd23f"/>',
+    dough:['#dfa468','#bb7a3c'],crust:['#ffffff','#f5ebe0'],side:'#8a5222',speck:['#fff4e0','#7a4416'],line:'#c01f2e',amb:'lights',hat:'csillag',taunt:['Te vagy a kályhában a kormos krumpli!','Ajándékba kapsz tőlem egy nagy semmit!'],
+    roll:[{n:'gömbdísz',a:'A gömbdísz',s:'cseresznye',d:[['M-.2-1.150H.2V-.85H-.2z','#f2c14a','#7f5200',.06],[C(0,0,.98),'#d8202c','#6b0810',.08],['M-.95-.12Q0 .25.95-.12V.2Q0 .58-.95.2z','#ffe27a'],['M-.55-.5Q-.35-.75-.05-.75',0,'#ffb0b5',.14]]},
+      {n:'szaloncukor',a:'A szaloncukor',s:'cukorka',spin:1,d:[['M-.85-.1L-1.800-.7-1.500 0-1.800.7-.85.1zM.85-.1L1.800-.7 1.500 0 1.800.7.85.1z','#b8e0ff','#2c5f8a',.08],['M-1-.6H1V.6H-1z','#3d8fe0','#123c66',.1],['M-.5-.6L-.2.6M.2-.6L.5.6',0,'#d5ecff',.14]]}],
+    obst:[{n:'fenyőfa',m:'Fenyőfába vágtál.',d:[['M-.15.7H.15V1.150H-.15z','#7a4a20','#3a2008',.06],['M0-1.200L.5-.5H.25L.8.15H.45L1 .8H-1L-.45.15H-.8L-.25-.5H-.5z','#1f8a45','#0a4520',.08],[C(-.35,.5,.11)+C(.25,.02,.11)+C(0,-.55,.1),'#ffd23f'],[C(.4,.55,.11)+C(-.2,.1,.1),'#ff5a5f'],['M0-1.450L.09-1.200.3-1.200.14-1.050.2-.85 0-.97-.2-.85-.14-1.050-.3-1.200-.09-1.200z','#ffe27a']]},
+      {m:'Az ajándékot nem kell felvágni!',d:[['M-.9-.25H.9V1H-.9z','#d8202c','#5a0810',.08],['M-1-.55H1V-.15H-1z','#f03a45','#5a0810',.08],['M0-.55V1M-.9.4H.9',0,'#ffe27a',.24],['M0-.55Q-.75-1.300-.65-.7Q-.5-.45 0-.55Q.5-.45.65-.7Q.75-1.300 0-.55z','#ffe27a','#8f6a00',.07]]}]},
+  ur:{n:'Űr',c:'#1a1450',d:'#0a0728',w:150,h:130,m:star(24,30,8,.9)+star(120,96,10,1)+star(78,18,4,.7)+star(40,104,5,.8)+'<circle cx="104" cy="40" r="15" fill="#e88a4a"/><path d="M90 36q14 6 29 0M92 46q12 5 25 0" stroke="#b85f28" stroke-width="3" fill="none"/><ellipse cx="104" cy="40" rx="26" ry="6" fill="none" stroke="#ffd9a0" stroke-width="3" transform="rotate(-18 104 40)"/><circle cx="62" cy="74" r="7" fill="#6fc2d6"/><circle cx="12" cy="76" r="1.600" fill="#fff"/><circle cx="138" cy="14" r="1.800" fill="#fff"/><circle cx="86" cy="118" r="1.500" fill="#fff"/>',
+    dough:['#e2e5ef','#aab0c6'],crust:['#6f7691','#9aa1ba'],side:'#5f6580',speck:['#f7f8fc','#7d84a0'],line:'#6a3fe0',amb:'twinkle',crater:true,
+    roll:[{n:'bolygó',a:'A bolygó',s:'eper',d:[['M-1.450.45Q-.9.05 0 0Q.9-.1 1.450-.5',0,'#b98a3a',.2],[C(0,0,.85),'#e8743a','#7a2d08',.08],['M-.8-.2Q0 .1.82-.22M-.78.3Q0 .55.75.3',0,'#ffb07a',.14],['M-1.450.45Q-1.050.8 0 .4Q1.300-.1 1.450-.5',0,'#ffd98a',.17]]},
+      {n:'ufó',a:'Az ufó',s:'cseresznye',d:[['M-.55-.1A.55.75 0 0 1 .55-.1z','#a8f0ff','#1f6f85',.08],[C(0,-.35,.2),'#5fd35a'],[C(-.07,-.38,.05)+C(.07,-.38,.05),K],[E(0,.12,1.200,.4),'#b0b8c8','#3a4256',.08],[C(-.7,.14,.12)+C(0,.27,.12)+C(.7,.14,.12),'#ffe04a','#8f6a00',.04]]},
+      {n:'üstökös',a:'Az üstökös',s:'cukorka',d:[['M.1-.8L-2.200-1.100-.9-.35-2.400.05-.8.35-1.700 1.050.2.8z','#ffb33f'],[C(.15,0,.85),'#fff3b0','#d97a00',.12],[C(.35,-.2,.16)+C(.05,.3,.12),'#f2c14a']]}],
+    obst:[{n:'meteorit',m:'Meteoritba vágtál.',d:[['M-.4-1L.35-1.050.95-.5 1.050.25.55.95-.25 1.050-.95.55-1.050-.3z','#8a7466','#3d2f26',.09],[E(-.3,-.25,.28,.22)+E(.4,.3,.24,.19)+E(-.25,.55,.17,.13)+E(.4,-.5,.14,.11),'#5c4a3f']]},
+      {m:'Műholdba vágtál.',d:[['M-1.300-.35H-.5V.35H-1.300zM.5-.35H1.300V.35H.5z','#2f66c9','#0f2a5c',.07],['M-1.030-.35V.35M-.77-.35V.35M.77-.35V.35M1.030-.35V.35M-1.300 0H-.5M.5 0H1.300',0,'#9cc0ff',.05],['M-.42-.55H.42V.6H-.42z','#e0b84a','#6b4a00',.08],['M0-.55V-1',0,'#3a4256',.1],['M-.35-1.150A.38.38 0 0 0 .35-1.150z','#e8ecf2','#3a4256',.07],[C(0,.05,.18),'#3a4256']]}]},
+  jovo:{n:'Futurisztikus',c:'#0c2c52',d:'#051629',w:90,h:90,m:'<g fill="none" stroke="#1f8fc9" stroke-width="2.400"><path d="M0 20h24l12 12h54M0 62h40l10-10h12M62 90V70l12-12h16M20 0v8M20 90V76"/></g><g fill="#5fe3ff"><circle cx="24" cy="20" r="3.500"/><circle cx="62" cy="52" r="3.500"/><circle cx="20" cy="76" r="3.500"/><circle cx="20" cy="8" r="3.500"/></g>',
+    dough:['#effdff','#b9eaf6'],crust:['#1a9fc0','#7df0ff'],side:'#16708a',speck:['#ffffff','#5fc9e0'],line:'#e0218a',amb:'bits',hex:true,hat:'robot',taunt:['Hiba: a kezed nem található!','Számításaim szerint béna vagy. Száz százalék!'],
+    roll:[{n:'energiagömb',a:'Az energiagömb',s:'cseresznye',spin:1,d:[[C(0,0,1),'#1ad0ff','#055a75',.08],[C(0,0,.62),'#d5fbff'],['M-.9-.2L-.3-.1-.1-.5.15.15.45-.2.9.1',0,'#0a7ea3',.11]]},
+      {n:'drón',a:'A drón',s:'eper',d:[['M-.85-.6L.85.6M.85-.6L-.85.6',0,'#2b3546',.17],[E(-.85,-.6,.42,.2)+E(.85,-.6,.42,.2)+E(-.85,.6,.42,.2)+E(.85,.6,.42,.2),'rgba(120,220,255,.75)','#2b3546',.06],[E(0,0,.55,.42),'#f2f6fa','#2b3546',.08],[C(0,.02,.2),'#e0218a','#2b3546',.06]]}],
+    obst:[{n:'kristály',m:'Kristályba vágtál.',d:[['M0-1.200L.65-.45.45.9H-.45L-.65-.45z','#b57bff','#3f1a80',.09],['M0-1.200L.15-.3 0 .9-.25-.3z','#e6d0ff'],['M-.65-.45L-.25-.3H.15L.65-.45',0,'#3f1a80',.05]]},
+      {m:'Robotba vágtál.',d:[['M0-.85V-1.200',0,'#2b3546',.1],[C(0,-1.200,.13),'#e0218a'],['M-.75-.85H.75V.15H-.75z','#c6d2de','#2b3546',.09],['M-.55-.6H.55V-.15H-.55z','#0c2c52'],[C(-.26,-.38,.13)+C(.26,-.38,.13),'#5fe3ff'],['M-.6.25H.6V1.050H-.6z','#9fb0c0','#2b3546',.09],['M-.85.35V.85M.85.35V.85',0,'#2b3546',.2],[C(-.2,.6,.09),'#ffd23f'],[C(.2,.6,.09),'#3ddc6a']]}]},
+  hipno:{n:'Hipnotikus',c:'#5a1fa8',d:'#2a0a58',w:80,h:80,m:'<g fill="none" stroke="#ffd23f" stroke-width="5"><circle cx="40" cy="40" r="10"/><circle cx="40" cy="40" r="22"/><circle cx="40" cy="40" r="34"/></g><circle cx="40" cy="40" r="3.500" fill="#ff5fb0"/><g fill="#ff5fb0"><circle r="9"/><circle cx="80" r="9"/><circle cy="80" r="9"/><circle cx="80" cy="80" r="9"/></g>',
+    dough:['#fffaf0','#ffeecb'],crust:['#e0218a','#ff8fc8'],side:'#a81668',speck:['#ffffff','#ffc9e4'],line:'#1a1250',amb:'',spiral:'rgba(122,40,200,.24)',hat:'hipno',taunt:['Nézz a szemembe… és ügyetlen leszel!','Álmos vagy… és béna… nagyon béna…'],
+    roll:[{n:'nyalóka',a:'A nyalóka',s:'eper',spin:1,d:[['M0.8V1.600',0,'#b8a890',.17],[C(0,0,1),'#fff','#8f1058',.08],[swirl(2.5,.92),0,'#ff2f92',.2]]},
+      {n:'örvény',a:'Az örvény',s:'cseresznye',spin:1,d:[[C(0,0,1),'#1a1250',K,.07],[swirl(2,.9),0,'#3ff0d8',.19]]}],
+    obst:[{n:'csiga',m:'Csigába vágtál.',d:[['M-1.100.75H.9Q1.250.6 1.150-.2L1.050-.45M1.150-.2L1.350-.5',0,'#7a5a20',.1],['M-1.150.8Q-.5.45.55.5Q.75.1.95-.1Q1.300-.1 1.250.3Q1.200.85.7.9H-.9z','#e8c27a','#7a5a20',.08],[C(-.15,-.05,.78),'#ff8a3a','#7a2d08',.08],[swirl(2,.66).replace(/(-?[\d.]+) (-?[\d.]+)/g,(m,a,b)=>`${(+a-.15).toFixed(2)} ${(+b-.05).toFixed(2)}`),0,'#7a2d08',.12]]},
+      {m:'Kockába vágtál.',d:[['M0-1.050L.95-.52 0 0-.95-.52z','#fff',K,.06],['M-.95-.52L0 0V1.080L-.95.55z','#1a1250',K,.06],['M.95-.52L0 0V1.080L.95.55z','#ff5fb0',K,.06],['M-.48-.79L.47-.26M.48-.79L-.47-.26M-.95 0L0 .54M-.48-.26V.82M.95 0L0 .54M.48-.26V.82',0,'#ffd23f',.07]]}]},
+  lounge:{n:'Lebegő lounge',c:'#0f5a5e',d:'#06302f',w:90,h:90,m:'<g fill="none" stroke-width="7"><path d="M0 90V45a45 45 0 0 1 45-45" stroke="#e8743a"/><path d="M14 90V45a31 31 0 0 1 31-31" stroke="#f2c14a"/><path d="M28 90V45a17 17 0 0 1 17-17" stroke="#f5ead8"/></g><circle cx="68" cy="62" r="11" fill="#e8743a"/><circle cx="68" cy="62" r="4" fill="#0f5a5e"/>',
+    dough:['#fbeed2','#e6c490'],crust:['#a8492a','#d9784a'],side:'#8a3a1f',speck:['#fff8e8','#c08a50'],line:'#0f5a5e',amb:'note',
+    roll:[{n:'hanglemez',a:'A hanglemez',s:'eper',spin:1,d:[[C(0,0,1),'#15161c','#000',.06],[C(0,0,.82)+C(0,0,.66)+C(0,0,.52),0,'#3a3d4a',.05],[C(0,0,.38),'#e8743a','#8a3a1f',.05],['M-.2-.15H.2M-.14.16H.14',0,'#fff0d8',.07],[C(0,0,.07),'#15161c'],['M-.75-.4Q-.5-.75-.15-.84',0,'#8a90a5',.08]]},
+      {n:'olívabogyó',a:'Az olívabogyó',s:'cukorka',spin:1,d:[['M-1.800.9L1.800-.9',0,'#c9a46a',.13],[E(0,0,1.050,.85),'#8fae3a','#3f5212',.09],[C(.45,-.1,.26),'#d8402c','#3f5212',.06],['M-.6-.35Q-.35-.6 0-.6',0,'#d5e88f',.12]]}],
+    obst:[{n:'koktél',m:'Koktélba vágtál.',d:[['M0 .25V.95M-.5 1H.5',0,'#3a5560',.13],['M-1-.75H1L0 .3z','#d5f2f5','#3a5560',.08],['M-.72-.45H.72L0 .28z','#f2803a'],['M.15-.1L.75-1.250',0,'#3a5560',.07],[C(.62,-.95,.24),'#ffd23f','#8f6a00',.06]]},
+      {m:'Lávalámpába vágtál.',d:[['M-.3-1.100H.3L.6.55H-.6z','#f7a5c0','#4a2430',.08],[E(-.05,.15,.3,.26)+E(.08,-.4,.2,.28)+C(-.08,-.85,.11),'#e0304a'],['M-.6.55H.6L.42.85.62 1.150H-.62L-.42.85z','#c9ccd6','#4a2430',.08],['M-.3-1.100H.3L.22-1.300H-.22z','#c9ccd6','#4a2430',.07]]}]},
+  alvas:{n:'Álmatlan éjszaka',c:'#232a63',d:'#0f1334',w:100,h:90,m:'<path d="M34 14a18 18 0 1 0 14 30a15 15 0 0 1-14-30z" fill="#ffe9a0"/><g fill="none" stroke="#8fa0ff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M64 50h14l-14 16h14M82 30h9l-9 11h9"/></g><circle cx="74" cy="16" r="2" fill="#fff"/><circle cx="14" cy="70" r="2" fill="#fff"/><circle cx="44" cy="78" r="1.600" fill="#fff"/>',
+    dough:['#dfe4ff','#aab4ec'],crust:['#4a55a8','#7f8ad8'],side:'#3d4690',speck:['#ffffff','#7f8ad8'],line:'#e0218a',amb:'zzz',dark:true,hat:'sapka',taunt:['Hajnali három van, és még mindig béna vagy!','Számolj birkákat, a vágás nem megy!'],
+    roll:[{n:'ébresztőóra',a:'Az ébresztőóra',s:'eper',d:[['M-.6.75L-.85 1.050M.6.75L.85 1.050',0,'#3a2430',.17],['M-.95-.5A.42.42 0 0 1-.35-.98zM.95-.5A.42.42 0 0 0 .35-.98z','#ffd23f','#6b4a00',.07],[C(0,.05,.88),'#e8405a','#6b1020',.08],[C(0,.05,.64),'#fff'],['M0 .05V-.4M0 .05L.32.22',0,K,.11],[C(0,.05,.08),K]]},
+      {n:'bárány',a:'A bárány',s:'csoki',d:[['M-.4.6V1M.4.6V1',0,'#2a2a3a',.2],[[0,1,2,3,4,5,6,7].map(i=>C(+(Math.cos(i*.785)*.62).toFixed(2),+(Math.sin(i*.785)*.48).toFixed(2),.34)).join('')+E(0,0,.7,.5),'#fbfbff'],[E(.6,-.1,.34,.4),'#3a3a50','#15151f',.05],[C(.52,-.15,.08)+C(.74,-.15,.08),'#fff'],['M.4-.4L.15-.5M.85-.42L1.050-.52',0,'#3a3a50',.15]]},
+      {n:'hullócsillag',a:'A hullócsillag',s:'cukorka',spin:1,d:[['M0-1.25L.35-.42 1.2-.38.54.17.76 1.03 0 .56-.76 1.03-.54.17-1.2-.38-.35-.42z','#ffd23f','#6b4a00',.12],[C(-.2,-.05,.1)+C(.2,-.05,.1),K]]}],
+    obst:[{n:'párna',m:'Párnába vágtál.',d:[['M-1.050-.8Q0-.55 1.050-.8Q.8 0 1.050.8Q0 .55-1.050.8Q-.8 0-1.050-.8z','#ffffff','#5a63a8',.09],['M-.75-.5Q-.55 0-.75.5M.75-.5Q.55 0 .75.5',0,'#aab4ec',.09],['M-.3-.1Q-.15.08 0-.1M.1-.1Q.25.08.4-.1',0,'#5a63a8',.08]]},
+      {m:'Kávésbögrébe vágtál.',d:[['M.6-.25Q1.200-.2 1.100.25Q1 .65.55.6',0,'#15335a',.2],['M-.75-.5H.65V.55Q.65 1-.05 1Q-.75 1-.75.55z','#3d8fe0','#15335a',.08],[E(-.05,-.5,.7,.2),'#4a2410','#15335a',.07],['M-.35-.85Q-.15-1.050-.35-1.300M.15-.85Q.35-1.050.15-1.300',0,'#fff',.1]]}]},
+  gep:{n:'Éjjeli gépház',c:'#1d2024',d:'#0b0c0e',w:80,h:80,m:'<g fill="#3a4048"><circle cx="40" cy="40" r="20"/><path d="M36 14h8v52h-8zM14 36h52v8H14z"/><path d="M36 14h8v52h-8zM14 36h52v8H14z" transform="rotate(45 40 40)"/></g><circle cx="40" cy="40" r="9" fill="#1d2024"/><g fill="#ff6a1a"><circle r="5"/><circle cx="80" r="5"/><circle cy="80" r="5"/><circle cx="80" cy="80" r="5"/></g>',
+    dough:['#dde1e6','#a9b1bb'],crust:['#ff6a1a','#ffa467'],side:'#a8400a',speck:['#ffffff','#6f7883'],line:'#d11f3a',amb:'spark',pulse:true,hat:'fulhallgato',taunt:['Üres járatban van az agyad!','Még a dobgép is pontosabban üt!'],
+    roll:[{n:'fogaskerék',a:'A fogaskerék',s:'eper',spin:1,d:[[[0,1,2,3,4,5,6,7].map(i=>{const a=i*Math.PI/4,q=(r,o)=>`${(Math.cos(a+o)*r).toFixed(2)} ${(Math.sin(a+o)*r).toFixed(2)}`;return`${i?'L':'M'}${q(.78,-.3)}L${q(1.08,-.17)}L${q(1.08,.17)}L${q(.78,.3)}`}).join('')+'z','#ff8a3a','#5a2000',.08],[C(0,0,.36),'#2b3036','#5a2000',.07]]},
+      {n:'tekerőgomb',a:'A tekerőgomb',s:'cseresznye',spin:1,d:[[C(0,0,1),'#15181c','#000',.07],[C(0,0,.72),'#4a525c'],['M0 0V-.66',0,'#ffb13f',.17]]},
+      {n:'csapágygolyó',a:'A csapágygolyó',s:'cukorka',d:[[C(0,0,1),'#c3ccd6','#2b3036',.1],['M-.7.4Q0 1 .7.4Q.3.85 0 .85Q-.3.85-.7.4z','#6f7b88'],[C(-.3,-.35,.24),'#fff']]}],
+    obst:[{n:'lemezdoboz',m:'Lemezdobozba vágtál.',d:[['M-.95-.95H.95V.95H-.95z','#e8e2d5','#3a3428',.09],[C(0,0,.66),'#15161c'],[C(0,0,.24),'#d11f3a'],[C(0,0,.06),'#fff']]},
+      {m:'Erősítőbe vágtál.',d:[['M-1.050-.8H1.050V.9H-1.050z','#2b3036','#000',.09],['M-.85-.6H.85V-.1H-.85z','#ffe0a8'],['M-.1-.12L.4-.5',0,'#d11f3a',.08],[C(-.6,.4,.24)+C(0,.4,.24)+C(.6,.4,.24),'#8b98a6','#000',.06],['M-.6.4V.2M0 .4L.14.24M.6.4L.44.27',0,'#15181c',.09]]}]},
+  axiom:{n:'Purple Axiom',c:'#2b0f4f',d:'#14062b',w:100,h:70,m:'<g fill="#8a3ff0"><path d="M4 30h6v10H4zM14 20h6v30h-6zM24 10h6v50h-6zM34 24h6v22h-6zM44 16h6v38h-6zM54 28h6v14h-6zM64 8h6v54h-6zM74 22h6v26h-6zM84 30h6v10h-6z"/></g><path d="M0 35h100" stroke="#ff5fc8" stroke-width="2"/>',
+    dough:['#f3e2ff','#cfa4f5'],crust:['#8a2be2','#ff7fd6'],side:'#5a179c',speck:['#ffffff','#a45ff0'],line:'#e0218a',amb:'note',pulse:true,hat:'fulhallgato',taunt:['Hamis vagy, mint egy elhangolt szinti!','Ezt a vágást némítsd le, kérlek!','Ütemre, te botfülű!'],
+    roll:[{n:'hangjegy',a:'A hangjegy',s:'eper',d:[['M-.3.6V-.95L.85-1.150V.35',0,'#2b0f4f',.19],['M-.3-.95L.85-1.150V-.75L-.3-.55z','#2b0f4f'],[E(-.55,.65,.38,.29)+E(.6,.42,.38,.29),'#ff3fb5','#2b0f4f',.08]]},
+      {n:'lábdob',a:'A lábdob',s:'csoki',spin:1,d:[[C(0,0,1),'#8a2be2','#2b0f4f',.09],[C(0,0,.76),'#fff','#2b0f4f',.06],['M0-1V-.72M0 .72V1M-1 0H-.72M.72 0H1M-.7-.7L-.52-.52M.7.7L.52.52M.7-.7L.52-.52M-.7.7L-.52.52',0,'#ffd23f',.14],['M-.28.35L0-.42.28.35M-.17.1H.17',0,'#8a2be2',.13]]},
+      {n:'pengető',a:'A pengető',s:'cukorka',spin:1,d:[['M-1-.6Q0-1.150 1-.6Q.95.35 0 1.100Q-.95.35-1-.6z','#ff5fc8','#5a0f48',.1],['M-.5-.4Q0-.62.5-.4',0,'#ffd5f0',.13]]}],
+    obst:[{n:'billentyűzet',m:'Billentyűzetbe vágtál.',d:[['M-1.100-.65H1.100V.75H-1.100z','#fff','#2b0f4f',.1],['M-.66-.65V.75M-.22-.65V.75M.22-.65V.75M.66-.65V.75',0,'#2b0f4f',.06],['M-.82-.65H-.5V.15H-.82zM-.38-.65H-.06V.15H-.38zM.5-.65H.82V.15H.5z','#2b0f4f']]},
+      {m:'Keverőpultba vágtál.',d:[['M-1-.95H1V.95H-1z','#3a1a66','#14062b',.09],['M-.6-.65V.65M0-.65V.65M.6-.65V.65',0,'#14062b',.11],['M-.82.1H-.38V.35H-.82zM-.22-.4H.22V-.15H-.22zM.38-.05H.82V.2H.38z','#ff5fc8','#14062b',.05]]}]},
+  folyo:{n:'Szegedi este',img:'kep/folyo.jpg',pos:'72% 50%',c:'#1c2a5e',d:'#0b1024',w:80,h:80,m:'<path d="M10 20h20M50 44h22M18 66h16" stroke="#ffc24a" stroke-width="3"/>',
+    dough:['#ffe9b0','#e9b452'],crust:['#25346b','#5a74c9'],side:'#172149',speck:['#fff6d8','#b97a1c'],line:'#1c3fa8',amb:'spark',
+    roll:[{n:'paprika',a:'A paprika',s:'eper',d:[['M-.1-.75Q-.2-1.1-.45-1.2',0,'#2f7a2a',.2],['M-.55-.7Q0-1 .5-.68Q.9-.1.45.5Q.2.95-.45 1.15Q-.05.6-.25.2Q-.85-.2-.55-.7z','#e0261f','#6b0a08',.08],['M-.6-.68Q-.05-.45.52-.66Q.1-1.02-.6-.68z','#3f9a35','#1f5418',.06],['M.45-.35Q.55 0 .3.35',0,'#ff9a8a',.12]]},
+      {n:'hal',a:'A hal',s:'cseresznye',d:[['M.7 0L1.35-.5V.5z','#4a86b8','#173a57',.08],[E(-.1,0,1,.62),'#7fb8e0','#173a57',.08],['M-.1-.6Q.2-1.05.45-.5z','#4a86b8','#173a57',.07],[C(-.65,-.12,.13),'#fff'],[C(-.67,-.12,.07),K],['M-.35-.4Q-.15 0-.35.42M0-.3Q.15 0 0 .3M.3-.25Q.42 0 .3.25',0,'#2f6a96',.07]]}],
+    obst:[{n:'halászlé',m:'Halászlébe vágtál.',d:[['M-1.1-.1H1.1Q1 .95 0 .95Q-1 .95-1.1-.1z','#8a4a24','#3d1c08',.09],[E(0,-.1,1.1,.34),'#d8331a','#3d1c08',.08],['M-.35-.15Q0-.38.4-.12Q.05.08-.35-.15zM.35-.13L.62-.28.6.02z','#ffd9a0'],['M-.4-.6Q-.2-.8-.4-1.05M.05-.6Q.25-.85.05-1.1M.5-.6Q.7-.8.5-1.05',0,'#fff',.1]]},
+      {m:'Hajóba vágtál.',d:[['M-1.2.2H1.2L.85.9H-.85z','#1f4f8f','#0b1f3d',.09],['M-.75-.4H.6V.2H-.75z','#fff','#0b1f3d',.08],['M-.55-.22H-.3V0H-.55zM-.12-.22H.13V0H-.12zM.28-.22H.48V0H.28z','#ffc24a'],['M.1-.4V-.95H.42V-.4z','#d8331a','#0b1f3d',.07],['M-1 .5H1',0,'#fff',.09]]}]},
+  utca:{n:'Éjszakai utca',img:'kep/utca.jpg',pos:'46% 50%',c:'#6b4a12',d:'#1f1608',w:80,h:80,m:'<path d="M10 20h20M50 44h22M18 66h16" stroke="#ffc24a" stroke-width="3"/>',
+    dough:['#ffe7a6','#dca548'],crust:['#2b2a2c','#6a6560'],side:'#1d1b1a',speck:['#fff6d8','#9c6a18'],line:'#d8202c',amb:'spark',
+    roll:[{n:'autó',a:'Az autó',s:'eper',d:[['M-1.15.45V-.02Q-1.1-.18-.75-.2L-.45-.68H.4L.78-.2Q1.15-.15 1.15.1V.45z','#2f66c9','#0f2450',.08],['M-.58-.2L-.36-.54H-.04V-.2zM.08-.2V-.54H.33L.58-.2z','#cfeaff','#0f2450',.05],[C(-.62,.48,.27)+C(.62,.48,.27),'#1d1f26','#000',.05],[C(-.62,.48,.11)+C(.62,.48,.11),'#c9ccd6'],['M1.02-.02V.14',0,'#ffe27a',.14],['M-1.05-.02V.14',0,'#ff3b4a',.14]]},
+      {n:'galamb',a:'A galamb',s:'cseresznye',d:[['M-.15.8V1.1M.15.8V1.1',0,'#e0604a',.1],['M-.6.1L-1.3.55-.5.65z','#6d7788','#2f3644',.07],[E(-.02,.3,.75,.55),'#9aa5b8','#2f3644',.08],[C(.42,-.42,.36),'#7f8ba0','#2f3644',.08],['M.15-.1Q.45.12.72-.12',0,'#4fb08a',.16],['M.74-.46L1.05-.34.72-.26z','#f2b04a','#8f5a00',.05],[C(.5,-.5,.08),'#ff8a2a',K,.04],['M-.55.2Q-.1.65.35.35',0,'#5d6880',.11]]}],
+    obst:[{n:'kürtőskalács',m:'Kürtőskalácsba vágtál.',d:[['M-.55-.9H.55V.9H-.55z','#d98a3a','#6b3208',.09],['M-.55-.45L.55-.7M-.55 0L.55-.25M-.55.45L.55.2M-.55.88L.55.65',0,'#8a4712',.11],[E(0,-.9,.55,.22),'#f2c078','#6b3208',.08],[E(0,-.9,.28,.1),'#5a2a08'],[C(-.25,-.25,.06)+C(.3,.02,.06)+C(-.1,.35,.06)+C(.25,.5,.06)+C(-.35,.62,.06),'#fff3d8']]},
+      {m:'Jelzőlámpába vágtál.',d:[['M0 .8V1.25',0,'#1a1d22',.22],['M-.5-1.15H.5V.85H-.5z','#2b3036','#0b0d10',.1],[C(0,-.75,.25),'#ff3b3b','#5a0808',.05],[C(0,-.15,.25),'#ffc928','#6b4a00',.05],[C(0,.45,.25),'#2fd060','#0a4a1c',.05],['M-.5-.85L-.82-.95V-.6zM.5-.85L.82-.95V-.6zM-.5-.25L-.82-.35V0zM.5-.25L.82-.35V0z','#2b3036','#0b0d10',.05]]}]},
+  neon:{n:'Sötét neon',c:'#0b0714',d:'#050309',w:60,h:60,m:'<path d="M0 30h60M30 0v60" stroke="#ff2fa0" stroke-width="1.600" opacity=".75"/><path d="M0 0h60v60H0z" fill="none" stroke="#00e5ff" stroke-width="1.600" opacity=".7"/><circle cx="30" cy="30" r="3" fill="#00e5ff"/>',
+    dough:['#35245c','#1e1338'],crust:['#ff2fa0','#ff9ad4'],side:'#8a1060',speck:['#00e5ff','#ff2fa0'],line:'#00e5ff',amb:'bits',glow:true,hat:'neon',taunt:['Lemerültél, haver!','Ennyi fényed sincs, mint egy égőnek!'],
+    roll:[{n:'neongolyó',a:'A neongolyó',s:'cseresznye',g:'#00e5ff',d:[[C(0,0,.95),'#06303a','#00e5ff',.2],[C(0,0,.45),0,'#b5f9ff',.12]]},
+      {n:'neoncsillag',a:'A neoncsillag',s:'eper',spin:1,g:'#ffe600',d:[['M0-1.100L.3-.38 1.050-.34.48.15.66.9 0 .5-.66.9-.48.15-1.050-.34-.3-.38z','#3a3400','#ffe600',.17]]},
+      {n:'villám',a:'A villám',s:'cukorka',g:'#ff5fd0',d:[['M.3-1.250L-.8.2H-.1L-.35 1.250.8-.3H.1z','#4a0a38','#ff5fd0',.2]]}],
+    obst:[{n:'neonszív',m:'Neonszívbe vágtál.',g:'#ff3b5c',d:[['M0 1Q-1.250.1-.95-.55Q-.5-1.100 0-.4Q.5-1.100.95-.55Q1.250.1 0 1z','#3d0712','#ff3b5c',.19]]},
+      {m:'Hangfalba vágtál.',g:'#39ff88',d:[['M-.75-1.100H.75V1.100H-.75z','#0c2416','#39ff88',.15],[C(0,.35,.45),0,'#39ff88',.12],[C(0,.35,.16),'#39ff88'],[C(0,-.6,.24),0,'#39ff88',.11]]}]}
+};
+// melyik szinten melyik téma van (a 85. és a 95. háttere fénykép)
+const THEME_AT={5:'tavasz',10:'husvet',15:'part',20:'nyar',25:'tanya',30:'halloween',35:'rusztikus',40:'telapo',45:'tel',50:'karacsony',55:'ur',60:'jovo',65:'hipno',70:'neon',75:'lounge',80:'alvas',85:'folyo',90:'gep',95:'utca',100:'axiom'};
+const themeOf=l=>THEMES[THEME_AT[l]];
+const cloth=l=>themeOf(l)||CLOTHS[(l-1)%CLOTHS.length];
 // a szint terítőjének kirakása: alapszín, sötét sávok, minta
 const spread=()=>{
   const t=cloth(level),st=document.documentElement.style;
   st.setProperty('--blue',t.c);st.setProperty('--deep',t.d);
+  // fényképes téma: a kép a tészta alatt van, és vágás közben bukkan elő; ha nem tölt be, a minta látszik
+  const b=$('stage').style;b.backgroundImage=t.img?`url(${t.img})`:'';b.backgroundSize='cover';b.backgroundPosition=t.pos||'center';
   document.body.style.backgroundImage=`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${t.w}" height="${t.h}">${t.m}</svg>`)}")`;
 };
 
@@ -260,6 +401,7 @@ const SWEETS={
   cukorka:{a:'A cukorka',r:.74,v:1.22}, csoki:{a:'A csoki',r:1.6,v:.64}
 };
 // az l. szint n. nasija: szintenként más a sorrend, így egy pályán is keverednek
+const skinOf=(l,n)=>{const t=themeOf(l);return t&&t.roll[n%t.roll.length]};
 const sweet=(l,n)=>Object.keys(SWEETS)[(l-1+n)%4];
 
 /* pálya */
@@ -280,7 +422,7 @@ const reset=()=>{
   for(let n=0;n<P.balls;n++){
     const a=Math.PI/4+(Math.random()-.5)*.5+Math.floor(Math.random()*4)*Math.PI/2;
     balls.push({x:W*(n+1)/(P.balls+1),y:H/2-5-(n%2)*5,vx:Math.cos(a)*P.v,vy:Math.sin(a)*P.v,v:P.v,rot:n});
-    if(!P.cans&&!(P.boss&&!n)){const b=balls[n],q=SWEETS[b.kind=sweet(level,n)];b.r=q.r;b.v*=q.v;b.vx*=q.v;b.vy*=q.v;b.y=Math.max(q.r+1.5,b.y)}
+    if(!P.cans&&!(P.boss&&!n)){const b=balls[n],sk=skinOf(level,n),q=SWEETS[b.kind=sk?sk.s:sweet(level,n)];b.skin=sk;b.r=q.r;b.v*=q.v;b.vx*=q.v;b.vy*=q.v;b.y=Math.max(q.r+1.5,b.y)}
   }
   if(P.boss){const b=balls[0];b.boss=true;b.r=2.7;b.v*=.8;b.vx*=.8;b.vy*=.8;b.hurt=0}
   crumbs=[];quake=score=combo=0;lastCut=-9;near=false;
@@ -299,6 +441,7 @@ const reset=()=>{
       const h=nuts.length<P.big?2:1,x=6+Math.floor(Math.random()*(W-12)),y=6+Math.floor(Math.random()*(H-14));
       if(balls.some(b=>Math.hypot(b.x-x-.5,b.y-y-.5)<3+h+rad(b))||nuts.some(n=>Math.max(Math.abs(n.x-x),Math.abs(n.y-y))<n.h+h+(all<30?4:3))||cans.some(c=>x+h+3>=c.x&&x-h-3<c.x+c.w&&y+h+3>=c.y&&y-h-3<c.y+c.h))continue;
       nuts.push({x,y,h,a:Math.random()*3,bare:false,kind:toolOf(level)==='toro'?(nuts.length%4===3?'vas':'dio'):KINDS[level>50?Math.floor(Math.random()*3):level%3]});
+      if(themeOf(level)){const n=nuts[nuts.length-1];if(toolOf(level)!=='toro')n.kind=Math.random()<.5?'dio':'vas';n.a=(Math.random()-.5)*.3;n.skin=themeOf(level).obst[n.kind==='dio'?0:1]}
     }
     for(let t=0;t<600&&plates.length<P.plates;t++){       // fémlemezek: téglalapok, a dióktól és egymástól legalább két cellára
       const cover=plates.length<P.covers,long=(P.nuts>6?5:8)+(cover?(all>60?1:2):0),thin=(P.nuts>6?3:4)+(cover?(all>60?2:3):0),side=Math.random()<.5,w=side?long:thin,h=side?thin:long;
@@ -349,7 +492,7 @@ const reset=()=>{
 };
 const pct=()=>Math.min(100,Math.floor(cut/TOTAL*100));
 // fejléc: százalék, sáv, szint
-const hud=()=>{$('goal').style.left=goalOf(level)+'%';if($('gt'))$('gt').textContent=goalText(level);$('pct').textContent=pct()+'%';$('fill').style.transform=`scaleX(${Math.min(1,cut/TOTAL)})`;$('lv').textContent=level+' / '+LEVELS;$('lv').setAttribute('aria-label',`Pályaválasztó, most a ${level}. szint`);$('pl').textContent=level+'. szint';$('pm').disabled=level<2;$('pp').disabled=level>=limit()};
+const hud=()=>{$('goal').style.left=goalOf(level)+'%';$('aimtxt').textContent='cél: '+goalText(level);if($('gt'))$('gt').textContent=goalText(level);$('pct').textContent=pct()+'%';$('fill').style.transform=`scaleX(${Math.min(1,cut/TOTAL)})`;$('lv').textContent=level+' / '+LEVELS;$('lv').setAttribute('aria-label',`Pályaválasztó, most a ${level}. szint`);$('pl').textContent=level+'. szint';$('pm').disabled=level<2;$('pp').disabled=level>=limit()};
 
 // visszaszámláló; az utolsó tíz másodpercben piros és csipog
 const clock=()=>{
@@ -363,7 +506,7 @@ const clock=()=>{
 // melyik konzervben van az (x,y) pont vagy cella
 const canAt=(x,y)=>cans.find(c=>!c.gone&&x>=c.x&&x<c.x+c.w&&y>=c.y&&y<c.y+c.h);
 // nasi vagy paradicsom gurul-e ezen a szinten
-const fruit=b=>cans.length?'A paradicsom':b?SWEETS[b.kind].a:'A nasi';
+const fruit=b=>cans.length?'A paradicsom':b?(b.skin||SWEETS[b.kind]).a:'A nasi';
 // melyik akadály van az (x,y) cellán
 const nutAt=(x,y)=>nuts.find(n=>Math.abs(n.x-x)<=n.h&&Math.abs(n.y-y)<=n.h);
 // diótörő: a feltört dió helyén tészta (vagy terítő) marad, és pont jár érte
@@ -393,7 +536,7 @@ const choose=()=>{
   }
   k.dir=d;k.nx=k.x+DX[d];k.ny=k.y+DY[d];
   if(at(k.nx,k.ny)===NUT&&breaks(k.nx,k.ny))crack(k.nx,k.ny);
-  if(at(k.nx,k.ny)===NUT){k.moving=false;return lose(canAt(k.nx,k.ny)?'Konzervdobozba vágtál.':{dio:'Dióba vágtál.',vas:'Vasba vágtál.',fur:'Fűrészlapba vágtál.'}[nutAt(k.nx,k.ny)?.kind||'dio'],{x:k.x+.5,y:k.y+.5})}
+  if(at(k.nx,k.ny)===NUT){k.moving=false;return lose(canAt(k.nx,k.ny)?'Konzervdobozba vágtál.':nutAt(k.nx,k.ny)?.skin?.m||{dio:'Dióba vágtál.',vas:'Vasba vágtál.',fur:'Fűrészlapba vágtál.'}[nutAt(k.nx,k.ny)?.kind||'dio'],{x:k.x+.5,y:k.y+.5})}
   if(steel(k.nx,k.ny)){k.moving=false;return lose(canAt(k.nx,k.ny)?'Konzervdobozba vágtál.':'Fémlemezbe vágtál.',{x:k.x+.5,y:k.y+.5})}
   k.moving=true;
 };
@@ -433,8 +576,9 @@ const TAUNTS=['A nagymamám szebben vág, pedig ő egy befőtt!','Ezt te vágás
   'Karfiol van az agyad helyén?','Ennyi? A tészta is rajtad röhög!','Csukott szemmel is jobban menne, te krumplifej!','Menj vissza a homokozóba sütit gyúrni!','Lassú vagy, mint a hideg főzelék!'];
 const RUDE=.35;
 const taunt=b=>{
-  let i;do i=Math.floor(Math.random()*TAUNTS.length);while(i===lastTaunt);lastTaunt=i;   // kétszer egymás után nem mondja ugyanazt
-  talk={b,s:TAUNTS[i],t:-.35,rude:Math.random()<RUDE};
+  const own=themeOf(level)?.taunt||[],all=[...TAUNTS,...own,...own];      // a témás beszólások gyakrabban jönnek
+  let i;do i=Math.floor(Math.random()*all.length);while(all[i]===lastTaunt);lastTaunt=all[i];   // kétszer egymás után nem mondja ugyanazt
+  talk={b,s:all[i],t:-.35,rude:Math.random()<RUDE};
   for(let n=0;n<5;n++)setTimeout(()=>beep(150+Math.random()*90,110+Math.random()*60,.07,'square',.045),380+n*95);
 };
 /* jutalom a vágásért: pont, kombó, morzsák, rengés; a főellenség összemegy és gyorsul */
@@ -527,7 +671,7 @@ const wish=()=>{
 const square=a=>Math.round(a/(Math.PI/2))*Math.PI/2;       // a legközelebbi egyenes irány
 // a hegy új cellába lép; hamis, ha ott meg kell állnia
 const enter=(x,y)=>{
-  const c=at(x,y),cutting=trail.length>0,why=canAt(x,y)?'Konzervdobozba vágtál.':c===NUT?'Akadályba vágtál.':c===0&&metal[y*W+x]?'Fémlemezbe vágtál.':
+  const c=at(x,y),cutting=trail.length>0,why=canAt(x,y)?'Konzervdobozba vágtál.':c===NUT?nutAt(x,y)?.skin?.m||'Akadályba vágtál.':c===0&&metal[y*W+x]?'Fémlemezbe vágtál.':
     c===LINE&&!trail.slice(-5).some(t=>t[0]===x&&t[1]===y)?'Belevágtál a saját vonaladba.':'';
   const hard=why&&!(canAt(x,y)&&c===CUT);
   if(hard){if(cutting)lose(why,{x:k.fx,y:k.fy});return false}
@@ -602,7 +746,7 @@ const step=dt=>{
   if(trail.length){
     const[x,y]=head(),o=!(fx.ghost>0)&&rollers.find(o=>hits(o.x,o.y,true,o.r)||Math.hypot(x-o.x,y-o.y)<o.r+.3);
     if(o&&toolOf(level)==='toro'&&(!o.kind||o.kind==='dio')){rollers=rollers.filter(q=>q!==o);crunch(o.x,o.y)}   // a diótörő a guruló diót is feltöri
-    else if(o)return lose(({vas:'A guruló vas',fur:'A guruló fűrészlap'}[o.kind]||'A guruló dió')+' elkapta a vágást.',o);
+    else if(o)return lose((o.skin?'Egy guruló akadály':{vas:'A guruló vas',fur:'A guruló fűrészlap'}[o.kind]||'A guruló dió')+' elkapta a vágást.',o);
     if(antAt()>=trail.length-1+(k.moving?k.p:0))return lose('Utolért a hangya. Rövidebb vágásokkal elfutsz előle.',{x,y});
   }
   if(trail.length&&!(fx.ghost>0)){const[x,y]=head(),b=balls.find(b=>hits(b.x,b.y,true,rad(b))||Math.hypot(x-b.x,y-b.y)<rad(b)+.3);
@@ -671,7 +815,7 @@ const gravity=()=>{
   fx.grav=true;fx.ghost=Math.max(fx.ghost,4);              // zuhanás közben nem kapják el a félkész vágást
   for(const n of[...nuts]){
     const bare=n.bare;lift(n);if(bare)continue;            // ami már csak a terítőn állt, leesik a pályáról
-    const v=2.5+Math.random()*2.5;rollers.push({x:n.x+.5,y:n.y+.5,r:n.h>1?2.3:1.35,v,vx:Math.random()<.5?v:-v,vy:0,rot:n.a,kind:n.kind,nut:true});
+    const v=2.5+Math.random()*2.5;rollers.push({x:n.x+.5,y:n.y+.5,r:n.h>1?2.3:1.35,v,vx:Math.random()<.5?v:-v,vy:0,rot:n.a,kind:n.kind,skin:n.skin,nut:true});
   }
   for(const b of balls){b.in=null;b.hide=0}
   for(const q of[...plates,...cans.filter(c=>!c.gone)].sort((a,b)=>b.y+b.h-a.y-a.h)){
@@ -821,6 +965,7 @@ const saved=()=>{
 // a pálya fölötti kártya (kezdés, szünet, győzelem, vége)
 const card=(t,p,b,s,f)=>{$('stars').hidden=true;$('ct').textContent=t;$('cp').textContent=p;$('go').textContent=b;$('cs').textContent=s;next=f;$('card').hidden=false;$('pause').disabled=true;$('again').disabled=state!=='pause'};
 const play=()=>{state='play';$('card').hidden=true;$('pause').disabled=$('again').disabled=false;document.activeElement?.blur();queue=[];held.clear();drag=null;playTune();
+  if(time===0&&themeOf(level))toasts.push({x:W/2,y:H*.4,s:themeOf(level).n+'!',c:'#a3125c',t:-.05,z:1.45});
   if(time===0&&told!==toolOf(level)){told=toolOf(level);toasts.push({x:W/2,y:H*.62,s:TOOLS[told].n+'!',c:'#1a2250',t:-.05,z:1.5});if(free())toasts.push({x:W/2,y:H*.62+3.6,s:'Tartsd nyomva: kanyarodik',c:'#1a2250',t:-.4})}
 };
 const secs=t=>t.toFixed(1).replace('.',',')+' mp';
@@ -857,13 +1002,13 @@ const goTo=l=>{level=Math.max(1,Math.min(limit(),l));if(level<=reach())save('lev
 const pick=d=>{goTo(level+d);$('go').textContent='Indulhat';$('cs').textContent=sum(level)};
 // pályaválasztó: mind a 100 szint a terítője színével és a különlegességével
 const LABEL={bonus:'bónuszok',can:'konzerv',cover:'búvólemez',plate:'fémlemez',gate:'kapuk',balls:'+1 nasi',nuts:'+1 akadály',big:'óriás',boss:'főellenség',last:'finálé',v:'gyorsabb'};
-const label=l=>{const P=plan(l);return l===1?'kezdő':P.mix.length?P.mix.map(m=>({jam:'lekvár',roll:'guruló',ant:'hangya'})[m]).join(', '):LABEL[P.news]};
+const label=l=>{const P=plan(l);if(themeOf(l))return (P.boss?'boss: ':'')+themeOf(l).n;return l===1?'kezdő':P.mix.length?P.mix.map(m=>({jam:'lekvár',roll:'guruló',ant:'hangya'})[m]).join(', '):LABEL[P.news]};
 const showLevels=()=>{
   const max=limit(),next=firstOpen();
   $('rule').textContent=test?'Tesztmód: minden pálya nyitva van.':next>LEVELS?'Minden pályát teljesítettél!':max>=LEVELS?'Már minden pálya nyitva van.':`Legfeljebb ${AHEAD} szinttel mehetsz előre. A következő, ${max+1}. szintet ez nyitja: ${next}. szint.`;
   $('sup').hidden=!test;$('sup').textContent='Szuperelem: '+(superAll?'mindig (teszt)':'ritkán, mint élesben');
   $('mode').hidden=!TEST;$('mode').textContent=test?'Játékos nézet':'Tesztmód';
-  $('grid').innerHTML=Array.from({length:LEVELS},(_,i)=>i+1).map(l=>`<button data-l="${l}" style="background:${cloth(l).c}"${l===level?' aria-current="true"':''}${l>max?' disabled':''}>${l}${isDone(l)?' ✓':''}<span>${label(l)}</span><i aria-label="${medals[l]?.s||0} csillag">${'★'.repeat(medals[l]?.s||0)}<b>${'★'.repeat(3-(medals[l]?.s||0))}</b></i></button>`).join('');
+  $('grid').innerHTML=Array.from({length:LEVELS},(_,i)=>i+1).map(l=>`<button data-l="${l}" style="background:${cloth(l).c}"${l===level?' aria-current="true"':''}${l>max?' disabled':''}>${l}${isDone(l)?' ✓':''}<span>${label(l)}</span><span>cél: ${goalText(l)}</span><i aria-label="${medals[l]?.s||0} csillag">${'★'.repeat(medals[l]?.s||0)}<b>${'★'.repeat(3-(medals[l]?.s||0))}</b></i></button>`).join('');
   $('total').textContent=`${Object.values(medals).reduce((a,m)=>a+m.s,0)} / ${LEVELS*3} csillag`;
   $('levels').hidden=false;$('grid').querySelector('[aria-current]')?.scrollIntoView({block:'center'});
 };
@@ -928,13 +1073,17 @@ const canvas=()=>{const c=document.createElement('canvas');c.width=W*S*dpr;c.hei
 // a tészta rajzolata
 const makeTex=()=>{
   const[c,x]=canvas(), w=W*S,h=H*S, l=x.createLinearGradient(0,0,w,h);
-  l.addColorStop(0,'#fdebb6');l.addColorStop(1,'#f2cf80');x.fillStyle=l;x.fillRect(0,0,w,h);
+  baseFor=level;const T=themeOf(level),D=T?.dough||['#fdebb6','#f2cf80'],CR=T?.crust||['#d99a45','#edbd6c'];l.addColorStop(0,D[0]);l.addColorStop(1,D[1]);x.fillStyle=l;x.fillRect(0,0,w,h);
   let r=7;const rnd=()=>(r=r*16807%2147483647)/2147483647;
-  for(let i=0;i<46;i++){x.fillStyle=i%2?'rgba(255,255,255,.2)':'rgba(214,158,70,.13)';x.beginPath();x.ellipse(rnd()*w,rnd()*h,S*(1+rnd()*3),S*(.6+rnd()*1.5),rnd()*3,0,7);x.fill()}
-  for(let i=0;i<420;i++){x.fillStyle=i%4?'rgba(255,255,255,.75)':'rgba(190,130,50,.4)';x.beginPath();x.arc(rnd()*w,rnd()*h,S*(.04+rnd()*.07),0,7);x.fill()}
+  for(let i=0;i<46;i++){x.fillStyle=i%2?'rgba(255,255,255,'+(T?.glow?.05:.2)+')':T?'rgba(0,0,0,.05)':'rgba(214,158,70,.13)';x.beginPath();x.ellipse(rnd()*w,rnd()*h,S*(1+rnd()*3),S*(.6+rnd()*1.5),rnd()*3,0,7);x.fill()}
+  for(let i=0;i<420;i++){x.fillStyle=T?T.speck[i%4?0:1]:i%4?'rgba(255,255,255,.75)':'rgba(190,130,50,.4)';x.globalAlpha=T?.6:1;x.beginPath();x.arc(rnd()*w,rnd()*h,S*(.04+rnd()*.07),0,7);x.fill()}
+  x.globalAlpha=1;
+  if(T?.crater)for(let i=0;i<16;i++){const a=rnd()*w,b=rnd()*h,z=S*(1+rnd()*2);x.fillStyle='rgba(80,86,112,.3)';x.beginPath();x.arc(a,b,z,0,7);x.fill();x.fillStyle='rgba(255,255,255,.35)';x.beginPath();x.arc(a+z*.14,b+z*.16,z*.82,0,7);x.fill()}
+  if(T?.hex){x.strokeStyle='rgba(26,159,192,.28)';x.lineWidth=S*.1;const z=S*2.4;for(let b=0;b*z*1.5<h+z;b++)for(let a=0;a*z*1.732<w+z*2;a++){x.beginPath();for(let i=0;i<=6;i++){const q=i*Math.PI/3+Math.PI/6;x.lineTo(a*z*1.732+(b%2?z*.866:0)+Math.cos(q)*z,b*z*1.5+Math.sin(q)*z)}x.stroke()}}
+  if(T?.glow){x.strokeStyle='rgba(255,47,160,.2)';x.lineWidth=S*.12;x.beginPath();for(let i=3;i<Math.max(W,H);i+=3){x.moveTo(i*S,0);x.lineTo(i*S,h);x.moveTo(0,i*S);x.lineTo(w,i*S)}x.stroke()}
   // sült perem a pálya szélén: itt jár a vágó, és erről pattan vissza a gyümölcs
-  x.strokeStyle='#d99a45';x.lineWidth=S;x.strokeRect(S/2,S/2,w-S,h-S);
-  x.strokeStyle='#edbd6c';x.lineWidth=S*.42;x.strokeRect(S*.42,S*.42,w-S*.84,h-S*.84);
+  x.strokeStyle=CR[0];x.lineWidth=S;x.strokeRect(S/2,S/2,w-S,h-S);
+  x.strokeStyle=CR[1];x.lineWidth=S*.42;x.strokeRect(S*.42,S*.42,w-S*.84,h-S*.84);
   x.strokeStyle='rgba(140,80,20,.45)';x.lineWidth=S*.12;x.strokeRect(S,S,w-2*S,h-2*S);
   base=c;dress();
 };
@@ -1002,6 +1151,47 @@ const drawTalk=()=>{
   if(up){g.lineTo(tip+q*.6,e);g.lineTo(tip,e+f*.7*o);g.lineTo(tip-q*.6,e)}g.arcTo(cx-bw/2,top+bh,cx-bw/2,top,q);g.arcTo(cx-bw/2,top,cx+bw/2,top,q);g.closePath();g.fill();g.stroke();
   g.fillStyle='#1a2250';rows.forEach((t,i)=>g.fillText(t,cx,top+f*.45+f*1.22*(i+.55)));g.restore();
 };
+// hangulat: hulló vagy lebegő apróságok, fényfüzér, forgó spirál, lüktetés, sötétség
+const AMB={snow:[26,2.2],petal:[16,2.6],straw:[14,3],bubble:[14,-2],spark:[14,-1.4],bat:[6,-.5],ember:[16,-2.4],bits:[20,-3.4],note:[10,-1.8],zzz:[9,-1.6],twinkle:[24,0]};
+const drawAmb=T=>{
+  const q=calm.matches?0:performance.now()/1000,a=AMB[T.amb];
+  if(T.amb==='lights'){
+    const P=2*(W+H),n=Math.floor(P/2.6);for(let i=0;i<n;i++){let d=i*P/n,x,y;if(d<W){x=d;y=.5}else if((d-=W)<H){x=W-.5;y=d}else if((d-=H)<W){x=W-d;y=H-.5}else{x=.5;y=H-(d-W)}
+      const on=calm.matches||Math.floor(q*1.6)%2===i%2,c=['#ff3b4a','#ffd23f','#3ddc6a','#4ab6ff'][i%4];if(on){g.fillStyle=c+'55';g.beginPath();g.arc(x*S,y*S,S*.95,0,7);g.fill()}g.fillStyle=on?c:c+'88';g.beginPath();g.arc(x*S,y*S,S*.38,0,7);g.fill();g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=S*.07;g.stroke()}
+    return;
+  }
+  if(!a)return;
+  for(let i=0;i<a[0];i++){
+    const z=.6+(i*37%50)/80,y=(((i*61.8)%H+q*a[1]*z*1.6)%(H+4)+H+4)%(H+4)-2,x=((i*23.7)%W+Math.sin(q*(.6+z*.5)+i)*1.6+W)%W;g.save();g.translate(x*S,y*S);g.globalAlpha=.75;
+    switch(T.amb){
+      case'snow':g.fillStyle='#fff';g.strokeStyle='rgba(70,130,180,.5)';g.lineWidth=S*.06;g.beginPath();g.arc(0,0,S*.3*z,0,7);g.fill();g.stroke();break;
+      case'petal':g.rotate(q*z+i);g.fillStyle=i%2?'#ff9fc0':'#ffd0e0';g.beginPath();g.ellipse(0,0,S*.42*z,S*.22*z,0,0,7);g.fill();break;
+      case'straw':g.rotate(q*.7*z+i);g.strokeStyle='#b98a20';g.lineWidth=S*.13;g.beginPath();g.moveTo(-S*.5,0);g.lineTo(S*.5,0);g.stroke();break;
+      case'bubble':g.strokeStyle='#fff';g.fillStyle='rgba(120,220,240,.3)';g.lineWidth=S*.1;g.beginPath();g.arc(0,0,S*.5*z,0,7);g.fill();g.stroke();break;
+      case'spark':g.globalAlpha=.45+.35*Math.sin(q*4+i);g.fillStyle='#ffe98a';g.beginPath();g.arc(0,0,S*.24*z,0,7);g.fill();break;
+      case'ember':g.fillStyle=i%2?'#ff8a2a':'#ffd23f';g.globalAlpha=.6;g.beginPath();g.arc(0,0,S*.17*z,0,7);g.fill();break;
+      case'bits':g.fillStyle=i%2?cloth(level).m.includes('#ff2fa0')?'#ff2fa0':'#e0218a':'#14b8d8';g.globalAlpha=.5;g.fillRect(-S*.12,-S*.5*z,S*.24,S*z);break;
+      case'bat':{const f=Math.sin(q*9+i)*.35;g.globalAlpha=.55;g.fillStyle='#1b0d33';g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(-S*.7,-S*(.9+f),-S*1.5,-S*f);g.quadraticCurveTo(-S*.7,-S*.1,0,S*.45);g.quadraticCurveTo(S*.7,-S*.1,S*1.5,-S*f);g.quadraticCurveTo(S*.7,-S*(.9+f),0,0);g.fill();break}
+      case'note':case'zzz':g.globalAlpha=.42;g.fillStyle=T.line;g.font=`800 ${S*1.7*z}px Grandstander,sans-serif`;g.fillText(T.amb==='zzz'?'z':i%2?'♪':'♫',0,0);break;
+      case'twinkle':{const u=S*(.25+.3*Math.abs(Math.sin(q*1.5+i)));g.fillStyle='#fff';g.beginPath();g.moveTo(0,-u);g.quadraticCurveTo(0,0,u,0);g.quadraticCurveTo(0,0,0,u);g.quadraticCurveTo(0,0,-u,0);g.quadraticCurveTo(0,0,0,-u);g.fill()}
+    }
+    g.restore();
+  }
+};
+// a tésztára vetülő hatások: csak ott látszanak, ahol még van tészta
+const drawOnDough=T=>{
+  const q=calm.matches?0:performance.now()/1000;
+  if(T.spiral){g.save();g.globalCompositeOperation='source-atop';g.translate(W*S/2,H*S/2);g.rotate(q*.35);g.strokeStyle=T.spiral;g.lineWidth=S*1.5;g.beginPath();for(let i=0;i<=420;i++){const a=i/24*Math.PI,d=i*S*.085;g.lineTo(Math.cos(a)*d,Math.sin(a)*d)}g.stroke();g.restore()}
+  if(T.pulse){g.save();g.globalCompositeOperation='source-atop';g.strokeStyle=T.crust[0];for(let i=0;i<3;i++){const u=(q*.45+i/3)%1;g.globalAlpha=.2*(1-u);g.lineWidth=S*1.1;g.beginPath();g.arc(W*S/2,H*S/2,u*Math.max(W,H)*S*.62,0,7);g.stroke()}g.restore()}
+};
+// sötétség: csak a vágó, a gurulók, a bónuszok és az aknák körül van fény
+let shade;
+const drawDark=()=>{
+  const z=6;shade??=document.createElement('canvas');shade.width=W*z;shade.height=H*z;const x=shade.getContext('2d');x.fillStyle='rgba(8,4,22,.66)';x.fillRect(0,0,W*z,H*z);x.globalCompositeOperation='destination-out';
+  const[hx,hy]=head(),spots=[[hx,hy,10.5],...balls.map(b=>[b.x,b.y,rad(b)+2.6]),...rollers.map(b=>[b.x,b.y,b.r+2]),...mines.map(m=>[m.x,m.y,3]),...(bonus?[[bonus.x,bonus.y,4]]:[]),...(rat?[[rat.x,rat.y,4]]:[])];
+  for(const[a,b,r]of spots){const m=x.createRadialGradient(a*z,b*z,0,a*z,b*z,r*z);m.addColorStop(0,'rgba(0,0,0,1)');m.addColorStop(.55,'rgba(0,0,0,.85)');m.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=m;x.beginPath();x.arc(a*z,b*z,r*z,0,7);x.fill()}
+  g.drawImage(shade,0,0,W*S,H*S);
+};
 // gombafelhő: szár, gallér és kalap, izzóból füstössé válik
 const drawCloud=c=>{
   const u=1-(1-c.t)**3,a=c.t<.55?1:1-(c.t-.55)/.45,z=S*(3+u*6),hot=Math.max(0,1-c.t*1.7);
@@ -1056,6 +1246,19 @@ const drawToast=o=>{
   const w=g.measureText(o.s).width/2+4,x=Math.max(w,Math.min(W*S-w,o.x*S)),y=Math.max(S*3,(o.y-2-o.t*3)*S);
   g.lineJoin='round';g.lineWidth=6;g.strokeStyle='#fff';g.strokeText(o.s,x,y);g.fillStyle=o.c;g.fillText(o.s,x,y);g.restore();
 };
+// a főellenség jelmezei a témapályákon
+const HATS={
+  nyuszi:[[E(-.45,-1.45,.24,.72)+E(.45,-1.45,.24,.72),'#fff','#6b5a50',.06],[E(-.45,-1.4,.11,.48)+E(.45,-1.4,.11,.48),'#ffb3c6'],['M-.14.28H.14V.52H-.14z','#fff','#6b5a50',.04],['M0 .28V.52',0,'#6b5a50',.04]],
+  nyari:[['M-.66-.34H-.06V-.02Q-.08.2-.36.2T-.66-.02zM.66-.34H.06V-.02Q.08.2.36.2T.66-.02z','#15181c','#000',.05],['M-.06-.26H.06M-.66-.28L-.98-.34M.66-.28L.98-.34',0,'#15181c',.09],['M-.55-.24L-.38.02M.17-.24L.34.02',0,'#8b98a6',.06],['M-1.35-.68Q0-1.05 1.35-.68Q1.1-.45 0-.58Q-1.1-.45-1.35-.68z','#f2d27a','#8f6a00',.06],['M-.68-.78Q-.6-1.45 0-1.45Q.6-1.45.68-.78Q0-.98-.68-.78z','#f2d27a','#8f6a00',.06],['M-.68-.84Q0-1.04.68-.84',0,'#d8202c',.15]],
+  tok:[['M-1.15-.72Q0-1.02 1.15-.72Q.9-.52 0-.62Q-.9-.52-1.15-.72z','#2b1a45','#0b0514',.05],['M-.62-.8Q-.3-1.5.25-2.05Q.05-1.5.62-.8Q0-1-.62-.8z','#2b1a45','#0b0514',.05],['M-.56-.88Q0-1.08.56-.88',0,'#f07a12',.15]],
+  mikulas:[['M-.85-.68Q-.55-1.75.95-1.5Q.55-1.25.85-.68Q0-.95-.85-.68z','#d8202c','#6b0810',.06],[C(.98,-1.46,.2),'#fff','#8da0b0',.05],['M-.9-.66Q0-.96.9-.66',0,'#fff',.3],['M-.82.28Q-.75 1.25 0 1.3Q.75 1.25.82.28Q.5.5.3.36Q0 .24-.3.36Q-.5.5-.82.28z','#fff','#8da0b0',.05],['M-.16.58Q0 .7.16.58',0,'#951505',.09]],
+  csillag:[['M0-2L.19-1.55.66-1.52.3-1.22.42-.76 0-1.02-.42-.76-.3-1.22-.66-1.52-.19-1.55z','#ffd23f','#8f6a00',.06],['M-.98-.32Q-.5.02 0-.52M.98-.32Q.5.02 0-.52M-.9.5Q0 1.15.9.5',0,'#0a4520',.05],[C(-.84,-.24,.1)+C(.42,-.26,.0001)+C(.5,.84,.1),'#ffd23f'],[C(.84,-.24,.1)+C(-.5,.84,.1),'#4ab6e0'],[C(0,.98,.1),'#ff7fd6']],
+  robot:[['M-.78-.38H.78V.1H-.78z','#0c2c52','#7df0ff',.06],['M-.62-.14H-.14M.14-.14H.62',0,'#ff2f6a',.13],['M0-1V-1.7',0,'#9fb0c0',.1],[C(0,-1.75,.15),'#ff2f6a','#2b3546',.05],['M-1.02-.2V.35M1.02-.2V.35',0,'#9fb0c0',.24]],
+  hipno:[[C(-.36,-.1,.33)+C(.36,-.1,.33),'#fff','#1a1250',.06],[swirl(2,.27).replace(/(-?[\d.]+) (-?[\d.]+)/g,(m,a,b)=>`${(+a-.36).toFixed(2)} ${(+b-.1).toFixed(2)}`)+swirl(2,.27).replace(/(-?[\d.]+) (-?[\d.]+)/g,(m,a,b)=>`${(+a+.36).toFixed(2)} ${(+b-.1).toFixed(2)}`),0,'#7a28c8',.07]],
+  neon:[['M-.92-.4H-.06V-.06Q-.1.24-.46.24T-.88-.06zM.92-.4H.06V-.06Q.1.24.46.24T.88-.06z','rgba(5,3,9,.9)','#00e5ff',.1],['M-.06-.3H.06',0,'#00e5ff',.1],['M-.72-.18L-.5.04M.22-.18L.44.04',0,'#ff2fa0',.09],['M-1.1.1Q-1.15-1.12 0-1.12Q1.15-1.12 1.1.1',0,'#ff2fa0',.07]],
+  sapka:[['M-.82-.66Q-.7-1.5.1-1.55Q1.05-1.6 1.3-.5Q.95-1 .82-.66Q0-.95-.82-.66z','#4a55d8','#1a1f5a',.06],['M-.5-1.1L.35-1.5M-.1-.85L.75-1.35M.45-.82L1.05-1.1',0,'#ffe27a',.08],[C(1.32,-.42,.19),'#fff','#8da0b0',.05],['M-.86-.64Q0-.94.86-.64',0,'#fff',.24],['M-.56.14Q-.36.24-.16.14M.16.14Q.36.24.56.14',0,'#4d0b60',.09]],
+  fulhallgato:[['M-1.02-.05A1.02 1.1 0 0 1 1.02-.05',0,'#15161c',.19],['M-1.02-.1A1.02 1.1 0 0 1 1.02-.1',0,'#8a2be2',.08],[E(-1.04,.08,.2,.36)+E(1.04,.08,.2,.36),'#15161c','#000',.05],[E(-1.1,.08,.09,.2)+E(1.1,.08,.09,.2),'#ff5fc8']]
+};
 // főellenség: mérges óriásparadicsom, a szeme a vágót követi
 const drawBoss=(b,r)=>{
   const X=b.x*S,Y=b.y*S,ow=b.hurt>0,[hx,hy]=head(),a=Math.atan2(hy-b.y,hx-b.x);
@@ -1074,7 +1277,7 @@ const drawBoss=(b,r)=>{
   }
   g.fillStyle='#3d0702';g.beginPath();
   if(ow)g.ellipse(0,r*.46,r*.16,r*.2,0,0,7);else{g.moveTo(-r*.42,r*.56);g.quadraticCurveTo(0,r*.2,r*.42,r*.56);g.quadraticCurveTo(0,r*.44,-r*.42,r*.56)}
-  g.fill();g.restore();
+  g.fill();const hat=themeOf(level)?.hat;if(HATS[hat])paint({d:HATS[hat]},r);g.restore();
 };
 // fekvő paradicsomkonzerv piros címkével, a nyitott végén sötét nyílással
 const drawCan=(x,c)=>{
@@ -1121,6 +1324,7 @@ const drawCover=(x,q)=>{
 // a tészta képe a szint lekvárfoltjaival
 const dress=()=>{
   if(!base)return;
+  if(themeOf(baseFor)!==themeOf(level))return makeTex();        // más téma, más tészta
   const[c,x]=canvas();x.drawImage(base,0,0,W*S,H*S);
   for(const q of jams){
     x.save();x.translate(q.x*S,q.y*S);x.rotate(q.r);
@@ -1169,7 +1373,7 @@ const paintLayer=()=>{
   // egy kapupár addig él, amíg mindkét végénél maradt tészta
   for(const q of gates){q.open=false;for(let i=q.a;i<q.b;i++)if(q.ax==='x'?at(1,i)!==CUT&&at(W-2,i)!==CUT:at(i,1)!==CUT&&at(i,H-2)!==CUT)q.open=true}
   if(!tex)return;
-  const top=masked(j=>{const i=inner(j);return grid[i]!==CUT&&!(grid[i]===NUT&&nuts.some(n=>n.bare&&Math.abs(n.x-i%W)<=n.h&&Math.abs(n.y-Math.floor(i/W))<=n.h))}),side=tint(top,'#c98b3a'),sh=tint(top,'rgba(8,16,60,.45)'),[c,x]=canvas();
+  const top=masked(j=>{const i=inner(j);return grid[i]!==CUT&&!(grid[i]===NUT&&nuts.some(n=>n.bare&&Math.abs(n.x-i%W)<=n.h&&Math.abs(n.y-Math.floor(i/W))<=n.h))}),side=tint(top,themeOf(level)?.side||'#c98b3a'),sh=tint(top,'rgba(8,16,60,.45)'),[c,x]=canvas();
   x.drawImage(sh,S*.35,S*.75,W*S,H*S);x.drawImage(side,0,S*.35,W*S,H*S);x.drawImage(top,0,0,W*S,H*S);layer=c;
 };
 // a leeső darab animációjának indítása
@@ -1276,8 +1480,19 @@ const drawGate=q=>{
   }
   g.restore();
 };
+// témás rajz: rétegek egységnyi sugárra, r-re nagyítva; g: izzás színe
+const paths=new Map(),paint=(q,r)=>{
+  g.save();g.scale(r,r);g.lineCap=g.lineJoin='round';
+  if(q.g){const m=g.createRadialGradient(0,0,.5,0,0,1.9);m.addColorStop(0,q.g+'99');m.addColorStop(1,q.g+'00');g.fillStyle=m;g.beginPath();g.arc(0,0,1.9,0,7);g.fill()}
+  for(const[d,fill,line,w]of q.d){let p=paths.get(d);if(!p)paths.set(d,p=new Path2D(d));if(fill){g.fillStyle=fill;g.fill(p)}if(line){g.strokeStyle=line;g.lineWidth=w;g.stroke(p)}}
+  g.restore();
+};
 // akadály rajza a fajtája szerint
 const drawBlock=n=>{
+  if(n.skin){
+    const r=S*(n.h*2+1)*.53;g.save();g.translate((n.x+.5)*S,(n.y+.5)*S);g.fillStyle='rgba(20,12,8,.32)';g.beginPath();g.ellipse(r*.1,r*.92,r*.95,r*.3,0,0,7);g.fill();
+    g.rotate(n.a);paint(n.skin,r);g.restore();return;
+  }
   if(n.kind==='dio')return drawNut(n);
   const r=S*(n.h*2+1)*.583;g.save();g.translate((n.x+.5)*S,(n.y+.5)*S);
   const poly=(k,f)=>{g.beginPath();for(let i=0;i<k;i++){const a=i/k*Math.PI*2,d=f(i);g.lineTo(Math.cos(a)*d,Math.sin(a)*d)}g.closePath()};
@@ -1332,7 +1547,7 @@ const drawAnt=d=>{
 };
 // nasi
 const rolling=(b,r,tilt,f)=>{                                 // közös keret: árnyék, majd elforgatott rajz
-  g.save();g.translate(b.x*S,b.y*S);g.fillStyle='rgba(120,60,10,.35)';g.beginPath();g.ellipse(r*.22,r*.34,r*1.02,r*.94,0,0,7);g.fill();g.rotate(tilt);f();g.restore();
+  g.save();g.translate(b.x*S,b.y*S);g.fillStyle=themeOf(level)?'rgba(20,12,30,.3)':'rgba(120,60,10,.35)';g.beginPath();g.ellipse(r*.22,r*.34,r*1.02,r*.94,0,0,7);g.fill();g.rotate(tilt);f();g.restore();
 };
 const drawBerry=(b,r)=>rolling(b,r,Math.sin(b.rot*.8)*.6,()=>{
   const m=g.createRadialGradient(-r*.35,-r*.35,r*.1,0,0,r*1.2);m.addColorStop(0,'#ff7d86');m.addColorStop(.5,'#ee2b48');m.addColorStop(1,'#a80f2b');
@@ -1370,6 +1585,7 @@ const drawBall=ball=>{
   }
   if(ball.boss)return drawBoss(ball,r);
   if(cans.length){g.fillStyle='rgba(120,60,10,.35)';g.beginPath();g.ellipse(ball.x*S+r*.25,ball.y*S+r*.4,r*1.05,r*.95,0,0,7);g.fill();return drawTomato(g,ball.x*S,ball.y*S,r*1.05,ball.rot)}
+  if(ball.skin)return rolling(ball,r,ball.skin.spin?ball.rot:Math.sin(ball.rot*.6)*.35,()=>paint(ball.skin,r));
   if(ball.kind&&ball.kind!=='cseresznye')return({eper:drawBerry,cukorka:drawCandy,csoki:drawChoc})[ball.kind](ball,r);
   g.save();g.translate(ball.x*S,ball.y*S);
   g.fillStyle='rgba(120,60,10,.35)';g.beginPath();g.ellipse(r*.25,r*.4,r,r*.9,0,0,7);g.fill();
@@ -1383,7 +1599,7 @@ const draw=dt=>{
   g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,cv.width,cv.height);
   quake=Math.max(0,quake-dt*2.6);const wob=performance.now()/1000;g.translate(PAD*S+Math.sin(wob*95)*quake*S*.45,PAD*S+Math.cos(wob*83)*quake*S*.45);
   g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=2;g.strokeRect(S*.5,S*.5,(W-1)*S,(H-1)*S);
-  g.drawImage(layer,0,0,W*S,H*S);gates.forEach(drawGate);
+  const T=themeOf(level);g.drawImage(layer,0,0,W*S,H*S);if(T)drawOnDough(T);gates.forEach(drawGate);
   flashes=flashes.filter(f=>(f.t+=dt*2.5)<1);
   for(const f of flashes){g.strokeStyle=`rgba(255,255,255,${1-f.t})`;g.lineWidth=S*.5;g.beginPath();g.arc(f.x*S,f.y*S,S*(1+f.t*3),0,7);g.stroke()}
   pieces=pieces.filter(p=>(p.t+=dt*1.5*(p.slow||1))<1);
@@ -1399,7 +1615,7 @@ const draw=dt=>{
     g.lineJoin='round';g.lineCap='round';g.beginPath();
     if(free())for(const[x,y]of curve)g.lineTo(x*S,y*S);else for(const[x,y]of trail)g.lineTo((x+.5)*S,(y+.5)*S);g.lineTo(hx*S,hy*S);
     g.strokeStyle='#c98b3a';g.lineWidth=S*.9;g.stroke();
-    g.strokeStyle=boom?'#cf1430':toolOf(level)==='lezer'?'#00a63f':cloth(level).c;g.lineWidth=S*.5;g.stroke();
+    g.strokeStyle=boom?'#cf1430':toolOf(level)==='lezer'?'#00a63f':themeOf(level)?.line||cloth(level).c;g.lineWidth=S*.5;g.stroke();
     g.strokeStyle='#fff';g.lineWidth=S*.14;g.setLineDash([S*.35,S*.45]);g.stroke();g.setLineDash([]);g.restore();
   }
   mines.forEach(drawMine);
@@ -1421,6 +1637,7 @@ const draw=dt=>{
   drawWheel(hx,hy);
   drops=drops.filter(f=>(f.t+=dt*.9)<1);
   for(const f of drops){g.save();g.globalAlpha=1-f.t*f.t;drawBall({...f,y:f.y-f.t*6+f.t*f.t*22,rot:f.rot+f.t*9,r:rad(f)*(1-f.t*.4)});g.restore()}
+  if(T){drawAmb(T);if(T.dark&&!(fx.freeze>0))drawDark()}
   if(talk){talk.t+=dt;if(talk.t>2.9)talk=null;else if(talk.t>0)drawTalk()}
   if(rat)drawRat();
   clouds=clouds.filter(c=>(c.t+=dt/2.3)<1);clouds.forEach(drawCloud);

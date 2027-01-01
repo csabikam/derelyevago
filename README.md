@@ -52,6 +52,7 @@ Egy nyomás elég: a vágó addig megy, amíg másik irányt nem adsz, vagy a p�
 - Minden 10. szinten főellenség van: egy óriásparadicsom, amely minden vágástól összemegy, de egyre gyorsabb. Minden sikeres vágás után beszól valamit (a kódban: `TAUNTS`).
 - **Pontok:** a nagyobb szelet többet ér, a hat másodpercen belüli újabb vágás szorzót ad (legfeljebb ×5), a hajszálon múlt vágás +50, és a megmaradt idő is számít.
 - **Csillagok:** egy a győzelemért, egy a gyorsaságért, egy a kevés vágásért. A feltételeket a `goals` állítja.
+- **Témapályák:** minden ötödik szintnek saját témája van (háttér, tészta, gurulók, akadályok, a főellenség jelmeze). A kódban: `THEMES` és `THEME_AT`.
 - Minden szint más mintás terítőn játszódik, tizenkét háttér váltja egymást (a kódban: `CLOTHS`).
 - A legelső még nem teljesített szintnél legfeljebb 3 szinttel lehet előrébb menni: a 84. szinthez például a 80.-at is teljesíteni kell. A kódban: `AHEAD`.
 - A fejlécben az „1 / 100 ▾” gombra (vagy a kártyákon a szint nevére) nyomva megnyílik a pályaválasztó.
