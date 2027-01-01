@@ -18,17 +18,25 @@ Egy nyomás elég: a kerék addig megy, amíg másik irányt nem adsz, vagy a p�
 ## Szabályok
 
 - Ha a vágás széltől szélig ér, leesik az a darab, amelyiken nincs cseresznye.
-- Vesztettél, ha a cseresznye a készülő vágáshoz ér, ha dióba vágsz, ha bezárod magad a saját vonaladba, vagy ha lejár az egy perc.
-- 100 szint van, mindegyik gyorsabb az előzőnél. Tízszintenként új dió jön (5., 15., 25...), húszanként óriásdió (20., 40...), a 8., 37. és 67. szinten pedig még egy cseresznye.
+- Vesztettél, ha a cseresznye a készülő vágáshoz ér, ha akadályba vagy fémlemezbe vágsz, ha bezárod magad a saját vonaladba, vagy ha lejár az egy perc.
+- 100 szint van, mindegyik gyorsabb az előzőnél. Tízszintenként új akadály jön (5., 15., 25...), húszanként az egyik óriásira nő (20., 40...), a 8., 37. és 67. szinten pedig még egy cseresznye.
 - Teleportkapus szintek: a 11.-től minden 1-re és 8-ra végződő szint, és a 100. Ami az egyik kapun kigurul, a szemköztin jön vissza. 50 fölött két pár kapu van. Ha az egyik végénél levágod a tésztát, a kapu bezárul.
 - A 3-ra és 6-ra végződő szinteken a 13.-tól felváltva jön:
   - **lekvárfolt** (13., 16., 43., 46.): a vágó lelassul benne
   - **guruló dió** (23., 26., 53., 56.): bukta, ha a vágáshoz vagy a vágóhoz ér; a leeső darabbal leesik
   - **hangya** (33., 36., 63., 66.): a vonalon fut a vágó után, és ha utoléri, bukta
   - 73-tól ezek keverékei, 93-on és 96-on mindhárom
+- A 9. szinttől minden 4-re és 9-re végződő szinten fémlemez is van: a cseresznye átgurul rajta, de ha belevágsz, bukta. Ha olyan darabon van, ami leesik, vele esik.
+- Az akadály lehet dió, vas csavaranya vagy fűrészlap: mindről visszapattan a cseresznye, és mindegyikbe belevágni bukta.
+- A 4-re végződő szinteken (14.-től) búvólemez is van: a cseresznye bebújik alá, pár másodpercig ott pattog, aztán kijön.
+- Minden szint más mintás terítőn játszódik, tizenkét háttér váltja egymást (a kódban: `CLOTHS`).
 - Bármelyik már elért szint újra játszható a szintválasztóval.
 
 A szint és a rekordok annak a böngészőnek a tárolójában maradnak, ahol játszol.
+
+## Zene
+
+A „Saját zene” gombbal bárki betöltheti a saját MP3-ait, ezek csak az ő eszközén szólnak. A mindenkinek szóló háttérzenéket a `zene` mappába kell tenni, és az `index.html` `TRACKS` listájába beírni. Szintenként váltják egymást.
 
 ## Kód
 
