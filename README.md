@@ -13,7 +13,7 @@ Vagy nyisd meg az `index.html` fájlt egy friss böngészőben. Telepíteni nem 
 - **Billentyűzet:** nyilak vagy WASD, R újraindítás, P vagy Esc szünet
 - **Telefon:** nyílgombok a képernyő alján, vagy húzd az ujjad a pályán
 
-Egy nyomás elég: a vágó addig megy, amíg másik irányt nem adsz, vagy a pálya széléhez nem ér.
+Egy nyomás elég, a vágó magától megy tovább. Megállítani a piros gombbal, szóközzel vagy a pályára koppintva lehet; vágás közben a visszafelé nyíl is fékez. A levágott területen a megmaradt tészta szélén halad, és a végén megáll; a tésztába csak külön nyomásra vág bele.
 
 ## Szabályok
 

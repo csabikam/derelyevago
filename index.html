@@ -67,7 +67,7 @@ Egy perced van, a cél <b id="gt">80%</b>. Ha a nasi a félkész vágáshoz ér,
     <button id="go">Indulhat</button>
     <div id="pick"><button id="pm" aria-label="Előző szint">−</button><button id="pl" aria-haspopup="dialog">1. szint</button><button id="pp" aria-label="Következő szint">+</button></div>
     <div id="audio"><button id="snd" aria-pressed="true">Hang: be</button><button id="mus" aria-pressed="true" hidden>Zene: be</button></div>
-    <small id="cs">Nyilak a billentyűzeten vagy lent, vagy húzd az ujjad a pályán. A vágó addig megy, amíg másik irányt nem adsz.</small>
+    <small id="cs">Irányítás: nyilak, vagy húzd az ujjad. Megállás: piros gomb, szóköz vagy koppintás a pályára.</small>
   </div>
 </main>
 <style>
@@ -75,11 +75,12 @@ Egy perced van, a cél <b id="gt">80%</b>. Ha a nasi a félkész vágáshoz ér,
 #pad button{background:var(--dough);box-shadow:0 4px 0 var(--crust);touch-action:none}
 #pad button.on{transform:translateY(3px);box-shadow:0 1px 0 var(--crust)}
 #pad svg{width:28px;height:28px;display:block;margin:auto;pointer-events:none}
-#pad [data-d="0"]{grid-area:1/2}#pad [data-d="3"]{grid-area:2/1}#pad [data-d="2"]{grid-area:2/2}#pad [data-d="1"]{grid-area:2/3}
+#pad #stop{grid-area:1/3;background:var(--red);box-shadow:0 4px 0 #7d0a1c}#pad #stop:active{transform:translateY(3px);box-shadow:0 1px 0 #7d0a1c}#pad [data-d="0"]{grid-area:1/2}#pad [data-d="3"]{grid-area:2/1}#pad [data-d="2"]{grid-area:2/2}#pad [data-d="1"]{grid-area:2/3}
 @media(hover:none),(max-width:600px){#pad{display:grid}}
 @media(orientation:landscape) and (max-height:520px) and (hover:none){#app{grid-template:auto minmax(0,1fr)/minmax(0,1fr) auto}header{grid-column:1/3;padding-block:4px}#meter{flex:1 0 160px}#pad{align-content:center;grid-template-columns:repeat(3,60px)}}
 </style>
 <div id="pad">
+  <button id="stop" aria-label="Megállás"><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5z" fill="#fff"/></svg></button>
   <button data-d="0" aria-label="Fel"><svg viewBox="0 0 24 24"><path d="M12 4 21 18H3z" fill="#1a2250"/></svg></button>
   <button data-d="3" aria-label="Balra"><svg viewBox="0 0 24 24"><path d="M4 12 18 3V21z" fill="#1a2250"/></svg></button>
   <button data-d="2" aria-label="Le"><svg viewBox="0 0 24 24"><path d="M12 20 3 6H21z" fill="#1a2250"/></svg></button>
@@ -485,7 +486,7 @@ const reset=()=>{
     if(ok)mines.push({x:x+.5,y:y+.5,n:5+Math.floor(Math.random()*8)});
   }
   dress();
-  k={x:W>>1,y:H-1,nx:W>>1,ny:H-1,p:0,dir:0,moving:false,go:false,run:0,fx:(W>>1)+.5,fy:H-.5,h:-Math.PI/2};curve=[];
+  k={x:W>>1,y:H-1,nx:W>>1,ny:H-1,p:0,dir:0,moving:false,go:false,run:0,fx:(W>>1)+.5,fy:H-.5,h:-Math.PI/2,ok:false,cross:false,ox:0,oy:0};curve=[];
   trail=[];queue=[];cut=0;time=0;cuts=0;pieces=[];boom=null;
   paintLayer();hud();
   if(resized)fit();
@@ -521,13 +522,43 @@ const crack=(x,y)=>{
   for(let b=-n.h;b<=n.h;b++)for(let a=-n.h;a<=n.h;a++)grid[(n.y+b)*W+n.x+a]=n.bare?CUT:0;
   crunch(n.x+.5,n.y+.5,n.h>1);paintLayer();
 };
+/* a levágott területen a vágó a megmaradt tészta szélén marad */
+// van-e közvetlenül az (x,y) cella mellett (sarkosan is) tészta
+const edge=(x,y)=>{for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){const i=x+a,j=y+b;if(i>=0&&j>=0&&i<W&&j<H&&(at(i,j)===0||at(i,j)===LINE))return true}return false};
+// d irányban a terítőn túl van-e még tészta, ahová érdemes átmenni
+const beyond=(x,y,d)=>{for(;;){x+=DX[d];y+=DY[d];if(x<0||y<0||x>=W||y>=H||at(x,y)===NUT)return false;if(at(x,y)===0)return true}};
+// több különálló tésztadarab maradt-e: ilyenkor üres irányba is el lehet indulni, hogy a másik is elérhető legyen
+const split=()=>{const f=grid.indexOf(0);if(f<0)return false;const seen=new Uint8Array(W*H),q=[f];seen[f]=1;while(q.length){const i=q.pop();for(const j of[i-1,i+1,i-W,i+W])if(!seen[j]&&grid[j]===0){seen[j]=1;q.push(j)}}for(let i=f;i<W*H;i++)if(grid[i]===0&&!seen[i])return true;return false};
+// megállás gombra, szóközre vagy koppintásra; a következő irányig áll
+const halt=()=>{if(state!=='play')return;k.go=false;k.ok=false;queue=[];held.clear();drag=null};
+// vágás után: megáll, és ha nem a tészta szélén van, odacsúszik a legközelebbi széléhez
+const settle=()=>{
+  k.go=k.moving=k.cross=k.ok=false;k.p=0;let to=[k.x,k.y];
+  if(!edge(k.x,k.y)){
+    let best=1e9;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(at(x,y)===CUT){const d=Math.hypot(x-k.x,y-k.y);if(d<best&&edge(x,y)){best=d;to=[x,y]}}
+    const[hx,hy]=[k.x+.5,k.y+.5];k.ox=hx-to[0]-.5;k.oy=hy-to[1]-.5;
+  }
+  [k.x,k.y]=to;k.nx=k.x;k.ny=k.y;k.fx=k.x+.5;k.fy=k.y+.5;
+};
 // eldönti, merre lépjen tovább a vágó; itt derül ki az is, ha dióba menne
 const choose=()=>{
   const drawing=trail.length>0, steel=(x,y)=>metal[y*W+x]&&at(x,y)===0;
   const free=d=>{const x=k.x+DX[d],y=k.y+DY[d];return d>=0&&x>=0&&y>=0&&x<W&&y<H&&at(x,y)!==LINE&&(drawing||(at(x,y)!==NUT||breaks(x,y))&&!steel(x,y))};
   let d=-1;
-  while(d<0&&queue.length){const q=queue.shift();if(free(q))d=q}   // új irány; ami felé nem mehet, azt kihagyja
-  if(d<0&&k.go&&free(k.dir))d=k.dir;                               // különben megy tovább egyenesen
+  // vágás közben bármerre mehet; a terítőn a tészta szélén halad, tésztába csak külön nyomásra vág bele, és üres területen csak akkor megy át, ha odaát van tészta
+  const may=(q,asked)=>{
+    if(!free(q))return false;if(drawing)return true;
+    const x=k.x+DX[q],y=k.y+DY[q];if(at(x,y)!==CUT)return asked;
+    if(edge(x,y))return!k.cross||asked||!edge(k.x,k.y);
+    if(k.cross&&q===k.dir)return true;
+    return asked&&(k.cross=beyond(k.x,k.y,q)||split());
+  };
+  if(!drawing&&k.cross&&edge(k.x,k.y)&&k.run>0){k.cross=false;k.go=false}   // átért a másik tésztadarabhoz
+  while(d<0&&queue.length){
+    const q=queue.shift();if(drawing&&k.go&&q===(k.dir+2)%4){k.go=false;continue}   // vágás közben a visszafelé nyíl fékez
+    if(q!==k.dir)k.cross=false;if(may(q,true))d=q;
+  }
+  if(d<0&&k.go&&may(k.dir,false))d=k.dir;                          // különben megy tovább egyenesen
   k.go=d>=0;k.run=d>=0&&d===k.dir?k.run+1:0;               // hány cellát ment egyenesen (a kés ettől gyorsul)
   if(d<0){
     k.moving=false;
@@ -544,7 +575,7 @@ const choose=()=>{
 const arrive=()=>{
   k.x=k.nx;k.y=k.ny;k.moving=false;
   if(at(k.x,k.y)===0)puff(k.x+.5,k.y+.5,DUST[Math.floor(Math.random()*3)],2.5);   // liszt a kerék nyomán
-  if(at(k.x,k.y)===CUT){if(trail.length)close()}
+  if(at(k.x,k.y)===CUT){if(trail.length){close();if(state==='play')settle()}}
   else{if(!trail.length)trail.push([k.x-DX[k.dir],k.y-DY[k.dir]]);grid[k.y*W+k.x]=LINE;trail.push([k.x,k.y])}
 };
 // vágás lezárása: a nasi nélküli rész leesik
@@ -675,7 +706,7 @@ const enter=(x,y)=>{
     c===LINE&&!trail.slice(-5).some(t=>t[0]===x&&t[1]===y)?'Belevágtál a saját vonaladba.':'';
   const hard=why&&!(canAt(x,y)&&c===CUT);
   if(hard){if(cutting)lose(why,{x:k.fx,y:k.fy});return false}
-  if(c===CUT){k.x=x;k.y=y;if(cutting){close();curve=[];k.h=square(k.h)}return true}
+  if(c===CUT){k.x=x;k.y=y;if(cutting){close();curve=[];k.h=square(k.h);if(state==='play')settle();return false}k.ok=false;return true}
   if(c===0){
     if(!cutting){trail.push([k.x,k.y]);curve=[[k.fx,k.fy]]}
     grid[y*W+x]=LINE;trail.push([x,y]);puff(x+.5,y+.5,DUST[Math.floor(Math.random()*3)],2.5);
@@ -684,15 +715,21 @@ const enter=(x,y)=>{
 };
 const freeStep=dt=>{
   const w=wish(),i=k.y*W+k.x;
-  if(queue.length){if(!trail.length){const d=queue[queue.length-1];k.h=Math.atan2(DY[d],DX[d])}k.go=true;queue=[]}
+  if(queue.length){if(!trail.length){const d=queue[queue.length-1];k.h=Math.atan2(DY[d],DX[d])}k.go=k.ok=true;queue=[]}
   if(w!==null){
-    if(!trail.length)k.h=square(w);
+    if(!trail.length){const h=square(w);if(Math.cos(h-k.h)<.5)k.ok=true;k.h=h}
     else{let t=Math.atan2(Math.sin(w-k.h),Math.cos(w-k.h));if(Math.abs(t)>3)t=3;k.h+=Math.max(-4.4*dt,Math.min(4.4*dt,t))}
   }
   if(!k.go)return;
   const q=dt*TOOLS.ollo.v()*(jam[i]&&trail.length?.44:1)*(fx.fast?1.35:1);
   const x=Math.max(.5,Math.min(W-.5,k.fx+Math.cos(k.h)*q)),y=Math.max(.5,Math.min(H-.5,k.fy+Math.sin(k.h)*q));
   const a=Math.floor(x),b=Math.floor(y);
+  if(!trail.length&&(a!==k.x||b!==k.y)){                   // a terítőn ugyanaz a szabály, mint a többi eszköznél
+    const d=(Math.round(k.h/(Math.PI/2))+5)%4,c=at(a,b);
+    if(c===0&&!k.ok){k.go=false;return}
+    if(c===CUT&&!edge(a,b)&&!k.cross&&!(k.ok&&(k.cross=beyond(k.x,k.y,d)||split()))){k.go=k.ok=false;return}
+    if(c===CUT&&k.cross&&edge(a,b)&&!edge(k.x,k.y)){k.x=a;k.y=b;k.fx=a+.5;k.fy=b+.5;k.cross=k.go=k.ok=false;return}
+  }
   if(a!==k.x&&b!==k.y){                                    // átlós lépésnél a vonal nem lehet lyukas: a köztes cellát is elvágja
     const ok=(c,d)=>at(c,d)===0&&!metal[d*W+c]||at(c,d)===CUT,first=ok(a,k.y)||!ok(k.x,b);
     if(!enter(first?a:k.x,first?k.y:b)||state!=='play')return;
@@ -873,7 +910,7 @@ const atomize=(x,y)=>{
   fx.smooth=true;fx.freeze=1.1;shatter=5;dress();
   clouds.push({x,y:Math.max(y,9),t:0});
   for(let i=0;i<120;i++)puff(x,y,['#fff','#ffe08a','#f5b301','#f07a00','#d99a45','#5a4a40'][i%6],26);
-  boomSound();close(extra);shatter=0;quake=calm.matches?0:1.6;
+  boomSound();close(extra);if(state==='play')settle();shatter=0;quake=calm.matches?0:1.6;
 };
 // mély, hosszan morajló robbanás
 const boomSound=()=>{
@@ -932,7 +969,7 @@ const explode=(x,y)=>{
   const extra=[];wipe(x,y,4.3);
   for(let b=1;b<H-1;b++)for(let a=1;a<W-1;a++)if(Math.hypot(a+.5-x,b+.5-y)<4.3){const i=b*W+a;if(grid[i]===0||grid[i]===LINE){grid[i]=CUT;extra.push(i)}}
   for(let i=0;i<70;i++)puff(x,y,['#fff','#f5b301','#f07a00','#d99a45','#4a4f5c'][i%5],15);
-  fx.smooth=true;beep(140,35,.5,'sawtooth',.16);dress();close(extra);curve=[];if(free())k.h=square(k.h);quake=calm.matches?0:1;
+  fx.smooth=true;beep(140,35,.5,'sawtooth',.16);dress();close(extra);curve=[];if(free())k.h=square(k.h);if(state==='play')settle();quake=calm.matches?0:1;
 };
 const bonusStep=dt=>{
   if(bonus){
@@ -1040,13 +1077,15 @@ addEventListener('keydown',e=>{
   if(!$('levels').hidden){if(e.key==='Escape')$('levels').hidden=true;return}
   const d=key(e);
   if(d!==undefined){e.preventDefault();if(!e.repeat&&state==='play')press(d);return}
+  if(e.key===' '&&state==='play'){e.preventDefault();halt();return}
   if((e.key==='p'||e.key==='P'||e.key==='Escape')&&!e.repeat)state==='pause'?next():pause();
   else if((e.key==='r'||e.key==='R')&&!e.repeat&&!e.ctrlKey&&!e.metaKey)restart();
   else if((e.key==='Enter'||e.key===' ')&&!e.repeat&&!$('card').hidden&&e.target.tagName!=='BUTTON'){e.preventDefault();$('go').click()}
 });
 addEventListener('keyup',e=>{const d=key(e);if(d!==undefined)release(d)});
 addEventListener('blur',()=>{held.clear();drag=null});
-document.querySelectorAll('#pad button').forEach(b=>{
+$('stop').addEventListener('pointerdown',e=>{e.preventDefault();halt()});$('stop').addEventListener('contextmenu',e=>e.preventDefault());
+document.querySelectorAll('#pad [data-d]').forEach(b=>{
   const d=+b.dataset.d, up=()=>{b.classList.remove('on');release(d)};
   b.addEventListener('pointerdown',e=>{e.preventDefault();b.classList.add('on');if(state==='play')press(d)});
   b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);
@@ -1056,16 +1095,16 @@ let sw=null;
 $('stage').addEventListener('pointerdown',e=>{if(state==='play'&&!e.target.closest('#card')){sw={id:e.pointerId,x:e.clientX,y:e.clientY,d:-1};$('stage').setPointerCapture(e.pointerId)}});
 $('stage').addEventListener('pointermove',e=>{
   if(!sw||e.pointerId!==sw.id)return;
-  const dx=e.clientX-sw.x,dy=e.clientY-sw.y;if(Math.max(Math.abs(dx),Math.abs(dy))<16)return;
+  const dx=e.clientX-sw.x,dy=e.clientY-sw.y;if(Math.max(Math.abs(dx),Math.abs(dy))<16)return;sw.moved=true;
   if(free()){                                              // az olló az ujjad irányába fordul, bármilyen szögben
-    drag=Math.atan2(dy,dx);if(state==='play')k.go=true;
+    if(drag===null)k.ok=true;drag=Math.atan2(dy,dx);if(state==='play'&&(k.ok||trail.length))k.go=true;
     const far=Math.hypot(dx,dy);if(far>44){sw.x+=dx*(1-44/far);sw.y+=dy*(1-44/far)}
     return;
   }
   const d=Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0);sw.x=e.clientX;sw.y=e.clientY;
   if(d!==sw.d){sw.d=d;if(state==='play'){press(d);release(d)}}
 });
-const swEnd=()=>{sw=null;drag=null};
+const swEnd=e=>{if(sw&&e?.type==='pointerup'&&!sw.moved)halt();sw=null;drag=null};   // rövid koppintás: megállás
 $('stage').addEventListener('pointerup',swEnd);$('stage').addEventListener('pointercancel',swEnd);
 
 /* rajz */
@@ -1604,7 +1643,7 @@ const draw=dt=>{
   for(const f of flashes){g.strokeStyle=`rgba(255,255,255,${1-f.t})`;g.lineWidth=S*.5;g.beginPath();g.arc(f.x*S,f.y*S,S*(1+f.t*3),0,7);g.stroke()}
   pieces=pieces.filter(p=>(p.t+=dt*1.5*(p.slow||1))<1);
   for(const p of pieces){const e=p.t*p.t;g.save();g.globalAlpha=1-e;g.translate(p.x+(p.fly?p.fly[0]*p.t*S:0),p.y+e*S*(p.fly?16:7)+(p.fly?p.fly[1]*p.t*S:0));g.rotate(p.r*e*.3);g.scale(1-e*.35,1-e*.35);g.drawImage(p.c,-p.x,-p.y,W*S,H*S);g.restore()}
-  const[hx,hy]=head();
+  let[hx,hy]=head();if(k.ox||k.oy){const q=Math.exp(-dt*14);k.ox*=q;k.oy*=q;if(Math.hypot(k.ox,k.oy)<.05)k.ox=k.oy=0;hx+=k.ox;hy+=k.oy}   // odacsúszás a tészta széléhez
   if(fx.magnet>0){                                          // a mágnes helye: befelé futó körök
     g.strokeStyle=BONUS.magnet.c;g.lineWidth=S*.3;
     for(let i=0;i<3;i++){const q=calm.matches?i/3:(i/3-time*.9%1+1)%1;g.globalAlpha=.75*(1-q);g.beginPath();g.arc(fx.to[0]*S,fx.to[1]*S,S*(.6+q*4),0,7);g.stroke()}
