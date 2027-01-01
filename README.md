@@ -35,6 +35,9 @@ Egy nyomás elég: a kerék addig megy, amíg másik irányt nem adsz, vagy a p�
   - **hópehely:** 8 másodpercig lassabb minden, ami gurul
   - **óra:** +10 másodperc
   - **pajzs:** egy bukást kivéd, a vágó visszakerül a vonal elejére
+- Minden 10. szinten főellenség van: egy óriásparadicsom, amely minden vágástól összemegy, de egyre gyorsabb.
+- **Pontok:** a nagyobb szelet többet ér, a hat másodpercen belüli újabb vágás szorzót ad (legfeljebb ×5), a hajszálon múlt vágás +50, és a megmaradt idő is számít.
+- **Csillagok:** egy a győzelemért, egy a gyorsaságért, egy a kevés vágásért. A feltételeket a `goals` állítja.
 - Minden szint más mintás terítőn játszódik, tizenkét háttér váltja egymást (a kódban: `CLOTHS`).
 - A fejlécben az „1 / 100 ▾” gombra (vagy a kártyákon a szint nevére) nyomva megnyílik a pályaválasztó, ahol bármelyik már elért szint újra játszható. Teszteléshez a webcím végére írt `#teszt` mind a 100 szintet megnyitja.
 
