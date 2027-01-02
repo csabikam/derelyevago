@@ -54,6 +54,13 @@ canvas{display:block}
 #stars{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:0 0 10px}#stars[hidden]{display:none}
 #stars div{font-size:13px;line-height:1.2}#stars svg{display:block;width:52px;margin:0 auto 2px;fill:#d3d9ea}#stars .on svg{fill:#f5b301;animation:pop .45s backwards}
 #stars .on:nth-child(2) svg{animation-delay:.18s}#stars .on:nth-child(3) svg{animation-delay:.36s}@keyframes pop{0%{transform:scale(0) rotate(-60deg)}70%{transform:scale(1.25)}}
+#sizer{display:flex;align-items:center;gap:10px;height:44px;margin-top:6px;font-weight:700;font-size:16px}#sizer[hidden]{display:none}#mname{width:4.6em;text-align:right}
+#meret{flex:1;height:44px;margin:0;appearance:none;-webkit-appearance:none;background:transparent;cursor:pointer;touch-action:none}
+#meret::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:#c9d2f2}#meret::-moz-range-track{height:10px;border-radius:5px;background:#c9d2f2}
+#meret::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-10px;border-radius:50%;background:var(--red);border:3px solid #fff;box-shadow:0 2px 5px rgba(0,0,0,.4)}
+#meret::-moz-range-thumb{width:25px;height:25px;border-radius:50%;background:var(--red);border:3px solid #fff;box-shadow:0 2px 5px rgba(0,0,0,.4)}
+#meret:focus-visible{outline:3px solid #f5b301;border-radius:12px}
+@media(max-height:780px){#card{padding:14px 18px 14px}#card h2{font-size:26px;margin-bottom:5px}#card p{margin-bottom:9px;line-height:1.3}#audio{margin-top:4px}#card small{margin-top:8px;line-height:1.3}#go{min-height:48px}}
 #audio{display:flex;gap:8px;margin-top:10px}#audio button{flex:1 1 0;padding:0 4px;background:#e3e8fb;font-size:15px}#audio button[hidden]{display:none}
 #card small{display:block;margin-top:12px;font-size:14px}
 </style>
@@ -66,6 +73,7 @@ canvas{display:block}
 Egy perced van, a cél <b id="gt">80%</b>. Ha a nasi a félkész vágáshoz ér, vége.</p>
     <button id="go">Indulhat</button>
     <div id="pick"><button id="pm" aria-label="Előző szint">−</button><button id="pl" aria-haspopup="dialog">1. szint</button><button id="pp" aria-label="Következő szint">+</button></div>
+    <div id="sizer"><label for="meret">Méret</label><input id="meret" type="range" min="0" max="4" step="1" value="2" aria-describedby="mname"><output id="mname" for="meret">Közepes</output></div>
     <div id="audio"><button id="snd" aria-pressed="true">Hang: be</button><button id="mus" aria-pressed="true" hidden>Zene: be</button></div>
     <small id="cs">Irányítás: nyilak, vagy húzd az ujjad. Megállás: piros gomb, szóköz vagy koppintás a pályára.</small>
   </div>
@@ -166,9 +174,9 @@ const plan=l=>{
   // 13: lekvár, 23: guruló dió, 33: hangya, majd újra sorban; 70 fölött keverve
   const t=Math.floor(l/10), mix=l<13||l%10!==3&&l%10!==6?[]:
     t>8?['jam','roll','ant']:t===8?(l%10===3?['roll','ant']:['jam','roll']):t===7?(l%10===3?['jam','roll']:['jam','ant']):[['jam','roll','ant'][(t-1)%3]];
-  const plates=l>8&&l%5===4?(l<30?1:l<60?2:3):0;       // fémlemez: 9., 14., 19., 24....
+  const plates=room(l>8&&l%5===4?(l<30?1:l<60?2:3):0,1);       // fémlemez: 9., 14., 19., 24....
   const covers=l%10===4?Math.ceil(plates/2):0;            // ebből búvólemez a 4-re végződő szinteken
-  const cans=l>11&&(l%10===2||l%10===7)&&!more.includes(l)?(l<50?1:2):0;   // konzerv: 12., 17., 22., 27...
+  const cans=l>11&&(l%10===2||l%10===7)&&!more.includes(l)?room(l<50?1:2,1):0;   // konzerv: 12., 17., 22., 27...
   const boss=l%10===0;                                     // főellenség minden tizedik szinten
   const fruits=1+more.filter(x=>l>=x).length;
   const mines=l>16&&l%3===2?(l>60?2:1):0;                  // számos akna: 17., 20., 23., 26....
@@ -176,7 +184,7 @@ const plan=l=>{
     mines, boss, cans, plates, covers, jam:mix.includes('jam')?(l>50?3:2):0, roll:mix.includes('roll')?(l>50?2:1):0, ant:mix.includes('ant')?20+l*.03:0, mix,
     gates:!gate?'':l>50?'xy':l%10===1?'x':'y',
     v:10.3+8.5*((l-1)/(LEVELS-1))**.6,                     // eleinte nagyobb, később apróbb lépésekben gyorsul
-    nuts:Math.min(cans||boss?5:10,Math.floor((l+5)/10)+(toolOf(l)==='toro'?3:0)), big:Math.min(cans||boss?2:5,Math.floor(l/20)),       // új dió: 5., 15., 25...; óriásdió: 20., 40., 60...
+    nuts:room(Math.min(cans||boss?5:10,Math.floor((l+5)/10)+(toolOf(l)==='toro'?3:0)),1), big:room(Math.min(cans||boss?2:5,Math.floor(l/20)),1),       // új dió: 5., 15., 25...; óriásdió: 20., 40., 60...
     balls:boss?Math.max(1,fruits-1):fruits,                // a főellenség is beleszámít
     news:l===LEVELS?'last':l===3?'bonus':boss?'boss':cans?'can':covers?'cover':plates?'plate':gate?'gate':more.includes(l)?'balls':l%10===5?'nuts':l%20===0?'big':'v'
   };
@@ -406,10 +414,17 @@ const skinOf=(l,n)=>{const t=themeOf(l);return t&&t.roll[n%t.roll.length]};
 const sweet=(l,n)=>Object.keys(SWEETS)[(l-1+n)%4];
 
 /* pálya */
+/* méret: a pálya területe cellában; kevesebb cella = nagyobb vágó, nasi és akadály. A tempó ehhez igazodik,
+   hogy a pályán ugyanannyi idő alatt lehessen átérni (pace) */
+const SIZES=[['Kicsi',1.8],['Kisebb',1.35],['Közepes',1],['Nagyobb',.76],['Nagy',.58]];
+let big=load('meret',2);if(!SIZES[big])big=2;
+const area=()=>1292*SIZES[big][1], pace=()=>Math.sqrt(W*H/1292);
+// nagyobb méretnél arányosan kevesebb akadály fér el
+const room=(n,least=0)=>Math.max(Math.min(n,least),Math.round(n*Math.min(1,SIZES[big][1]*1.02)));
 // hány cella széles és magas legyen a pálya, hogy a tészta kitöltse a fejléc és a gombok közti helyet
 const size=()=>{
   const b=$('stage').getBoundingClientRect();if(b.width<50||b.height<50)return[W,H];
-  const most=n=>Math.max(25,Math.min(58,n)),w=most(Math.round(Math.sqrt(1292*b.width/b.height)));
+  const most=n=>Math.max(22,Math.min(84,n)),w=most(Math.round(Math.sqrt(area()*b.width/b.height)));
   return[w,most(Math.floor(b.height/(b.width/(w+2*PAD))-2*PAD+.02))];
 };
 // új pálya: tészta, cseresznyék, diók, vágó, óra alaphelyzetbe
@@ -422,7 +437,7 @@ const reset=()=>{
   balls=[];nuts=[];
   for(let n=0;n<P.balls;n++){
     const a=Math.PI/4+(Math.random()-.5)*.5+Math.floor(Math.random()*4)*Math.PI/2;
-    balls.push({x:W*(n+1)/(P.balls+1),y:H/2-5-(n%2)*5,vx:Math.cos(a)*P.v,vy:Math.sin(a)*P.v,v:P.v,rot:n});
+    balls.push({x:W*(n+1)/(P.balls+1),y:H/2-5-(n%2)*5,vx:Math.cos(a)*P.v,vy:Math.sin(a)*P.v,v:P.v,rot:n});balls[n].y=Math.max(2.5,balls[n].y);
     if(!P.cans&&!(P.boss&&!n)){const b=balls[n],sk=skinOf(level,n),q=SWEETS[b.kind=sk?sk.s:sweet(level,n)];b.skin=sk;b.r=q.r;b.v*=q.v;b.vx*=q.v;b.vy*=q.v;b.y=Math.max(q.r+1.5,b.y)}
   }
   if(P.boss){const b=balls[0];b.boss=true;b.r=2.7;b.v*=.8;b.vx*=.8;b.vy*=.8;b.hurt=0}
@@ -430,7 +445,7 @@ const reset=()=>{
   // diók: először az óriások (5×5 cella), aztán a kicsik (3×3); ha nem férnek el, újrapróbálja
   plates=[];
   for(let all=0;all<200&&(!all||nuts.length<P.nuts||plates.length<P.plates||cans.length<P.cans);all++){
-    nuts=[];plates=[];cans=[];
+    const was=[nuts,plates,cans];nuts=[];plates=[];cans=[];
     // konzervdobozok: oldalukra fektetve; dir a nyitott vég iránya (0 jobbra, 1 le, 2 balra, 3 fel)
     for(let t=0;t<300&&cans.length<P.cans;t++){
       const dir=Math.floor(Math.random()*4),w=dir%2?7:9,h=dir%2?9:7,x=4+Math.floor(Math.random()*(W-7-w)),y=4+Math.floor(Math.random()*(H-10-h));
@@ -451,6 +466,8 @@ const reset=()=>{
       if(nuts.some(n=>n.x+n.h+2>=x&&n.x-n.h-2<x+w&&n.y+n.h+2>=y&&n.y-n.h-2<y+h)||plates.some(q=>q.x+q.w+2>x&&x+w+2>q.x&&q.y+q.h+2>y&&y+h+2>q.y))continue;
       plates.push({x,y,w,h,cover,shake:0});
     }
+    const worth=(n,q,c)=>n.length+q.length*2+c.length*3;    // ha most kevesebb fért el, marad az előző próbálkozás
+    if(all&&worth(...was)>worth(nuts,plates,cans))[nuts,plates,cans]=was;
   }
   TOTAL=(W-2)*(H-2);
   for(const n of nuts){TOTAL-=(2*n.h+1)**2;for(let y=-n.h;y<=n.h;y++)for(let x=-n.h;x<=n.h;x++)grid[(n.y+y)*W+n.x+x]=NUT}
@@ -742,7 +759,7 @@ const freeStep=dt=>{
 const step=dt=>{
   if(fx.freeze>0){fx.freeze-=dt;return}                     // az atombomba pillanatára megáll minden, az óra is
   time+=dt;
-  const T=fx.turbo>0?fx.times:1;if(fx.turbo>0)fx.turbo-=dt;   // turbó: az órát kivéve minden gyorsul
+  const T=(fx.turbo>0?fx.times:1)*pace();if(fx.turbo>0)fx.turbo-=dt;   // turbó: az órát kivéve minden gyorsul
   if(time>=LIMIT+fx.extra)return lose('Lejárt az egy perc.');
   if(free())freeStep(dt*T);
   else if(!k.moving){k.p=0;choose()}
@@ -839,7 +856,7 @@ const ratStep=dt=>{
     }
   }
   goal=goal||rat.home;
-  const dx=goal.x-rat.x,dy=goal.y-rat.y,d=Math.hypot(dx,dy),q=19*dt;if(Math.abs(dx)>.3)rat.dir=Math.sign(dx);
+  const dx=goal.x-rat.x,dy=goal.y-rat.y,d=Math.hypot(dx,dy),q=19*pace()*dt;if(Math.abs(dx)>.3)rat.dir=Math.sign(dx);
   if(d>Math.max(.9,q)){rat.x+=dx/d*q;rat.y+=dy/d*q;return}
   if(rat.mode==='home'){rat.mode='sit';rat.x=goal.x;rat.y=goal.y;beep(900,1300,.12,'sine',.08);return}
   goal.eat();rat.ate++;rat.chew=.28;score+=100;
@@ -1000,7 +1017,7 @@ const saved=()=>{
 
 /* állapotok */
 // a pálya fölötti kártya (kezdés, szünet, győzelem, vége)
-const card=(t,p,b,s,f)=>{$('stars').hidden=true;$('ct').textContent=t;$('cp').textContent=p;$('go').textContent=b;$('cs').textContent=s;next=f;$('card').hidden=false;$('pause').disabled=true;$('again').disabled=state!=='pause'};
+const card=(t,p,b,s,f)=>{$('sizer').hidden=state==='pause';$('stars').hidden=true;$('ct').textContent=t;$('cp').textContent=p;$('go').textContent=b;$('cs').textContent=s;next=f;$('card').hidden=false;$('pause').disabled=true;$('again').disabled=state!=='pause'};
 const play=()=>{state='play';$('card').hidden=true;$('pause').disabled=$('again').disabled=false;document.activeElement?.blur();queue=[];held.clear();drag=null;playTune();
   if(time===0&&themeOf(level))toasts.push({x:W/2,y:H*.4,s:themeOf(level).n+'!',c:'#a3125c',t:-.05,z:1.45});
   if(time===0&&told!==toolOf(level)){told=toolOf(level);toasts.push({x:W/2,y:H*.62,s:TOOLS[told].n+'!',c:'#1a2250',t:-.05,z:1.5});if(free())toasts.push({x:W/2,y:H*.62+3.6,s:'Tartsd nyomva: kanyarodik',c:'#1a2250',t:-.4})}
@@ -1053,6 +1070,9 @@ $('pl').onclick=showLevels;
 // a fejléc szintgombja játék közben előbb szünetet tart
 $('lv').onclick=()=>{if(state==='over'&&$('card').hidden)return;pause();showLevels()};
 $('sup').onclick=()=>{superAll=!superAll;save('szuper',superAll);showLevels()};
+// méret csúszka: új pályát rak ki a választott mérettel
+const sizeText=()=>{$('meret').value=big;$('mname').textContent=SIZES[big][0];$('meret').setAttribute('aria-valuetext',SIZES[big][0])};
+$('meret').oninput=()=>{const n=+$('meret').value;if(n===big)return;big=n;save('meret',big);sizeText();reset()};
 $('mode').onclick=()=>{test=!test;save('teszt',test);if(level>limit())goTo(firstOpen());hud();showLevels()};
 $('back').onclick=()=>{$('levels').hidden=true};
 $('grid').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('levels').hidden=true;goTo(+b.dataset.l);play()};
@@ -1075,6 +1095,7 @@ const KEYS={ArrowUp:0,ArrowRight:1,ArrowDown:2,ArrowLeft:3,w:0,d:1,s:2,a:3};
 const key=e=>KEYS[e.key]??KEYS[e.key.toLowerCase()];
 addEventListener('keydown',e=>{
   if(!$('levels').hidden){if(e.key==='Escape')$('levels').hidden=true;return}
+  if(e.target.id==='meret'&&e.key.startsWith('Arrow'))return;   // a csúszkát a nyilak állítják
   const d=key(e);
   if(d!==undefined){e.preventDefault();if(!e.repeat&&state==='play')press(d);return}
   if(e.key===' '&&state==='play'){e.preventDefault();halt();return}
@@ -1700,11 +1721,11 @@ let last=0;
 // fő ciklus: képkockánként hat időlépés, majd rajz
 const loop=t=>{
   const dt=Math.min(.05,(t-last)/1000||0);last=t;
-  const n=fx.turbo>0?16:6;if(state==='play')for(let i=0;i<n&&state==='play';i++)step(dt/n);
+  const n=fx.turbo>0?22:8;if(state==='play')for(let i=0;i<n&&state==='play';i++)step(dt/n);
   clock();if(layer)draw(dt);
   requestAnimationFrame(loop);
 };
-const start=d=>{if(d?.level){level=d.level}level=Math.max(1,Math.min(limit(),level));sndText();musText();reset();if(level>1)$('cs').textContent=sum(level);const ro=new ResizeObserver(fit);ro.observe($('stage'));fit();requestAnimationFrame(loop)};
+const start=d=>{if(d?.level){level=d.level}level=Math.max(1,Math.min(limit(),level));sndText();musText();sizeText();reset();if(level>1)$('cs').textContent=sum(level);const ro=new ResizeObserver(fit);ro.observe($('stage'));fit();requestAnimationFrame(loop)};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({level}));
 hot?.ready?hot.ready(start):start(hot?.data??{});
 }

@@ -15,6 +15,10 @@ Vagy nyisd meg az `index.html` fájlt egy friss böngészőben. Telepíteni nem 
 
 Egy nyomás elég, a vágó magától megy tovább. Megállítani a piros gombbal, szóközzel vagy a pályára koppintva lehet; vágás közben a visszafelé nyíl is fékez. A levágott területen a megmaradt tészta szélén halad, és a végén megáll; a tésztába csak külön nyomásra vág bele.
 
+## Méret
+
+A kezdőkártyán csúszkával állítható, mekkora legyen minden a pályán (kicsi, kisebb, közepes, nagyobb, nagy). A kódban: `SIZES`.
+
 ## Szabályok
 
 - Ha a vágás széltől szélig ér, leesik az a darab, amelyiken nincs nasi.
