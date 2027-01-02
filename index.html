@@ -115,6 +115,7 @@ Egy perced van, a cél <b id="gt">80%</b>. Ha a nasi a félkész vágáshoz ér,
 {
 let W=34, H=38;                                            // a pálya mérete cellában; a képernyő alakjához igazodik (size)
 const $=i=>document.getElementById(i), PAD=.1, R=.95, LIMIT=60;
+const DX2=[1,0,-1,0], DY2=[0,1,0,-1];                         // a konzerv és a terelőlemez nyílásának iránya: 0 jobbra, 1 le, 2 balra, 3 fel
 const DX=[0,1,0,-1], DY=[-1,0,1,0], CUT=1, LINE=2, NUT=3;      // cella: 0 tészta, 1 levágva, 2 készülő vágás, 3 dió
 const cv=$('c'), g=cv.getContext('2d'), calm=matchMedia('(prefers-reduced-motion:reduce)');
 // mentés és betöltés a böngésző tárolójából (szint, rekordok, hang)
@@ -135,7 +136,7 @@ const isDone=l=>l<cleared||!!solved[l];
 const firstOpen=()=>{let l=1;while(l<=100&&isDone(l))l++;return l};   // 101, ha minden kész
 const reach=()=>Math.min(100,firstOpen()+AHEAD);            // eddig játszhat a játékos
 const limit=()=>test?100:reach();
-let TOTAL=1, grid, cut, balls, nuts, gates=[], flashes=[], jams=[], jam, plates=[], metal, cans=[], bonus=null, fx={}, glues=[], mines=[], waves=[], drops=[], clouds=[], shatter=0, rat=null, talk=null, lastTaunt=-1, toasts=[], crumbs=[], curve=[], quake=0, score=0, combo=0, lastCut=-9, near=false, rollers=[], fallen=[], drawT=0, k, trail, queue=[], state='ready', time=0, cuts=0, pieces=[], boom=null, next=null;
+let TOTAL=1, grid, cut, balls, nuts, gates=[], flashes=[], jams=[], jam, plates=[], metal, cans=[], traps=[], bonus=null, fx={}, glues=[], mines=[], waves=[], drops=[], clouds=[], shatter=0, rat=null, talk=null, lastTaunt=-1, toasts=[], crumbs=[], curve=[], quake=0, score=0, combo=0, lastCut=-9, near=false, rollers=[], fallen=[], drawT=0, k, trail, queue=[], state='ready', time=0, cuts=0, pieces=[], boom=null, next=null;
 let baseFor=0, S=10, dpr=1, base, tex, layer;
 const rad=b=>b.r||R;                                        // gyümölcs sugara cellában
 const at=(x,y)=>grid[y*W+x];
@@ -176,12 +177,13 @@ const plan=l=>{
     t>8?['jam','roll','ant']:t===8?(l%10===3?['roll','ant']:['jam','roll']):t===7?(l%10===3?['jam','roll']:['jam','ant']):[['jam','roll','ant'][(t-1)%3]];
   const plates=room(l>8&&l%5===4?(l<30?1:l<60?2:3):0,1);       // fémlemez: 9., 14., 19., 24....
   const covers=l%10===4?Math.ceil(plates/2):0;            // ebből búvólemez a 4-re végződő szinteken
-  const cans=l>11&&(l%10===2||l%10===7)&&!more.includes(l)?room(l<50?1:2,1):0;   // konzerv: 12., 17., 22., 27...
+  const cans=l>11&&(l%10===2||l%10===7)&&!more.includes(l)?room(l<50||l%3===0?1:2,1):0;   // konzerv: 12., 17., 22., 27...; terelőlemez mellett csak egy
   const boss=l%10===0;                                     // főellenség minden tizedik szinten
   const fruits=1+more.filter(x=>l>=x).length;
   const mines=l>16&&l%3===2?(l>60?2:1):0;                  // számos akna: 17., 20., 23., 26....
+  const trap=l%3===0?1:0;                                  // terelőlemez: minden harmadik szinten
   return{
-    mines, boss, cans, plates, covers, jam:mix.includes('jam')?(l>50?3:2):0, roll:mix.includes('roll')?(l>50?2:1):0, ant:mix.includes('ant')?20+l*.03:0, mix,
+    trap, mines, boss, cans, plates, covers, jam:mix.includes('jam')?(l>50?3:2):0, roll:mix.includes('roll')?(l>50?2:1):0, ant:mix.includes('ant')?20+l*.03:0, mix,
     gates:!gate?'':l>50?'xy':l%10===1?'x':'y',
     v:10.3+8.5*((l-1)/(LEVELS-1))**.6,                     // eleinte nagyobb, később apróbb lépésekben gyorsul
     nuts:room(Math.min(cans||boss?5:10,Math.floor((l+5)/10)+(toolOf(l)==='toro'?3:0)),1), big:room(Math.min(cans||boss?2:5,Math.floor(l/20)),1),       // új dió: 5., 15., 25...; óriásdió: 20., 40., 60...
@@ -190,9 +192,9 @@ const plan=l=>{
   };
 };
 // a következő szint újdonsága egy mondatban
-const tell=l=>{const P=plan(l);return (themeOf(l)?`témapálya: ${themeOf(l).n}! `:'')+(l===17?'akna! Amennyi a szám rajta, olyan sugarú körben minden akadályt lerobbant. És ':'')+(P.mix.length>1?'keverék: '+P.mix.map(m=>({jam:'lekvár',roll:'guruló dió',ant:'hangya'})[m]).join(' és ')+'.':P.mix.length?EXTRA[P.mix[0]]:NEWS[P.news])};
+const tell=l=>{const P=plan(l);return (themeOf(l)?`témapálya: ${themeOf(l).n}! `:'')+(l===3?'terelőlemez! A nasi beszorulhat mögé, de ha belevágsz, bukta (csak a lézer és az olló viszi át). És ':'')+(l===17?'akna! Amennyi a szám rajta, olyan sugarú körben minden akadályt lerobbant. És ':'')+(P.mix.length>1?'keverék: '+P.mix.map(m=>({jam:'lekvár',roll:'guruló dió',ant:'hangya'})[m]).join(' és ')+'.':P.mix.length?EXTRA[P.mix[0]]:NEWS[P.news])};
 const names=(l,a,b)=>Array.from({length:b-a},(_,i)=>skinOf(l,a+i)?.n||sweet(l,a+i)).join(', ');
-const sum=l=>{const P=plan(l);return`Cél: ${goalText(l)}. ${P.boss?'Főellenség'+(P.balls>1?' és '+names(l,1,P.balls):''):'Gurul: '+(P.cans?P.balls+' paradicsom':names(l,0,P.balls))}${P.nuts?`, ${P.nuts} akadály${P.big?` (ebből ${P.big} óriás)`:''}`:''}${P.gates?`, ${P.gates.length} pár teleportkapu`:''}${P.jam?', lekvárfoltok':''}${P.roll?`, ${P.roll} guruló dió`:''}${P.ant?', hangya':''}${P.mines?', akna':''}${P.cans?`, ${P.cans} konzervdoboz`:''}${P.plates?`, ${P.plates} fémlemez${P.covers?` (${P.covers} búvólemez)`:''}`:''}.${P.nuts?(toolOf(l)==='toro'?(themeOf(l)?` Ezt feltörheted: ${themeOf(l).obst[0].n}. A másik akadály bukta.`:' A diókat feltörheted, a többi akadály bukta.'):' Ha akadályba vágsz, bukta.'):''}`};
+const sum=l=>{const P=plan(l);return`Cél: ${goalText(l)}. ${P.boss?'Főellenség'+(P.balls>1?' és '+names(l,1,P.balls):''):'Gurul: '+(P.cans?P.balls+' paradicsom':names(l,0,P.balls))}${P.nuts?`, ${P.nuts} akadály${P.big?` (ebből ${P.big} óriás)`:''}`:''}${P.gates?`, ${P.gates.length} pár teleportkapu`:''}${P.jam?', lekvárfoltok':''}${P.roll?`, ${P.roll} guruló dió`:''}${P.ant?', hangya':''}${P.mines?', akna':''}${P.trap?', terelőlemez'+(['lezer','ollo'].includes(toolOf(l))?' (átvághatod)':''):''}${P.cans?`, ${P.cans} konzervdoboz`:''}${P.plates?`, ${P.plates} fémlemez${P.covers?` (${P.covers} búvólemez)`:''}`:''}.${P.nuts?(toolOf(l)==='toro'?(themeOf(l)?` Ezt feltörheted: ${themeOf(l).obst[0].n}. A másik akadály bukta.`:' A diókat feltörheted, a többi akadály bukta.'):' Ha akadályba vágsz, bukta.'):''}`};
 
 /* háttérzene
    A játékkal együtt járó zenék listája: tedd a fájlt a zene mappába, és írd ide, pl. ['zene/1.mp3','zene/2.mp3'].
@@ -378,16 +380,25 @@ const spread=()=>{
   document.body.style.backgroundImage=`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${t.w}" height="${t.h}">${t.m}</svg>`)}")`;
 };
 
-/* vágóeszközök: három szintenként váltakoznak; v a sebesség (cella/másodperc) */
+/* vágóeszközök: szintenként váltakoznak (ORDER); v a sebesség (cella/másodperc) */
 const TOOLS={
   kerek:{n:'Derelyevágó',d:'a megszokott kerék',v:()=>16},
   kes:{n:'Kés',d:'lassan indul, egyenesen egyre gyorsabb',v:()=>14+Math.min(8,k.run*.4)},
-  lezer:{n:'Lézer',d:'előre mutatja, hova érsz',v:()=>16},
+  lezer:{n:'Lézer',d:'előre mutatja, hova érsz, és a terelőlemezt is átvágja',v:()=>16},
   penge:{n:'Penge',d:'végig nagyon gyors',v:()=>20},
-  ollo:{n:'Olló',d:'íveket is vág: amíg nyomod a nyilat, kanyarodik, ha elengeded, egyenesen megy',v:()=>14,free:true},
+  ollo:{n:'Olló',d:'íveket is vág: amíg nyomod a nyilat, kanyarodik, ha elengeded, egyenesen megy; a terelőlemezt is átvágja',v:()=>14,free:true},
   toro:{n:'Diótörő',d:'átmegy a diókon, a vason és a fűrészlapon nem',v:()=>16}
 };
-const toolOf=l=>['kerek','kes','lezer','penge','ollo','toro'][Math.floor((l-1)/3)%6];
+// melyik szinten melyik eszköz jön: minden hat szinten mind a hat egyszer, mindig más sorrendben; ugyanaz legalább három szint szünettel tér vissza
+const ORDER=(()=>{
+  const all=Object.keys(TOOLS),out=[...all];let n=7;const rnd=()=>(n=(n*16807)%2147483647)/2147483647;
+  while(out.length<LEVELS){
+    const q=all.map(t=>[rnd(),t]).sort((a,b)=>a[0]-b[0]).map(e=>e[1]),next=[...out,...q];
+    if(q.every((t,i)=>!next.slice(out.length+i-3,out.length+i).includes(t)))out.push(...q);
+  }
+  return out;
+})();
+const toolOf=l=>ORDER[l-1];
 const free=()=>TOOLS[toolOf(level)].free;                   // szabadon kanyarodó eszköz-e
 let told='';                                               // melyik eszközt írtuk ki utoljára
 // meddig jutna a vágó egyenesen: a célcella és hogy bukta lenne-e (a lézer ezt mutatja)
@@ -395,9 +406,9 @@ const aim=()=>{
   let x=k.moving?k.nx:k.x,y=k.moving?k.ny:k.y,cutting=trail.length>0||at(x,y)===0;
   for(;;){
     const a=x+DX[k.dir],b=y+DY[k.dir];if(a<0||b<0||a>=W||b>=H)return{x,y,bad:false};
-    const c=at(a,b),hard=c===NUT||c===LINE||c===0&&metal[b*W+a];
+    const c=at(a,b),hard=c===NUT&&!slices(a,b)||c===LINE||c===0&&metal[b*W+a];
     if(hard)return cutting?{x:a,y:b,bad:true}:{x,y,bad:false};
-    x=a;y=b;if(c===0)cutting=true;else if(cutting)return{x,y,bad:false};
+    x=a;y=b;if(c===0||c===NUT)cutting=true;else if(cutting)return{x,y,bad:false};
   }
 };
 
@@ -444,18 +455,26 @@ const reset=()=>{
   crumbs=[];quake=score=combo=0;lastCut=-9;near=false;
   // diók: először az óriások (5×5 cella), aztán a kicsik (3×3); ha nem férnek el, újrapróbálja
   plates=[];
-  for(let all=0;all<200&&(!all||nuts.length<P.nuts||plates.length<P.plates||cans.length<P.cans);all++){
-    const was=[nuts,plates,cans];nuts=[];plates=[];cans=[];
+  for(let all=0;all<200&&(!all||nuts.length<P.nuts||plates.length<P.plates||cans.length<P.cans||traps.length<P.trap);all++){
+    const was=[nuts,plates,cans,traps];nuts=[];plates=[];cans=[];traps=[];
+    for(let t=0;t<400&&traps.length<P.trap;t++){            // terelőlemez: a nyílása elé is hagy helyet (x0, y0, w0, h0 a szabadon tartott rész)
+      const q=makeTrap(Math.floor(Math.random()*4),Math.random()<.5),ox=DX2[q.dir],oy=DY2[q.dir];
+      q.x=4+Math.floor(Math.random()*(W-7-q.w));q.y=4+Math.floor(Math.random()*(H-10-q.h));
+      q.x0=q.x+Math.min(0,ox*4);q.y0=q.y+Math.min(0,oy*4);q.w0=q.w+Math.abs(ox)*4;q.h0=q.h+Math.abs(oy)*4;
+      if(q.x0<2||q.y0<2||q.x0+q.w0>W-2||q.y0+q.h0>H-4)continue;
+      if(balls.some(b=>b.x>q.x-1-rad(b)&&b.x<q.x+q.w+1+rad(b)&&b.y>q.y-1-rad(b)&&b.y<q.y+q.h+1+rad(b)))continue;
+      traps.push(q);
+    }
     // konzervdobozok: oldalukra fektetve; dir a nyitott vég iránya (0 jobbra, 1 le, 2 balra, 3 fel)
     for(let t=0;t<300&&cans.length<P.cans;t++){
       const dir=Math.floor(Math.random()*4),w=dir%2?7:9,h=dir%2?9:7,x=4+Math.floor(Math.random()*(W-7-w)),y=4+Math.floor(Math.random()*(H-10-h));
       if([x>10,y>12,x+w<W-10,y+h<H-12][dir])continue;       // a nyitott vég előtt legyen hely
-      if(balls.some(b=>b.x>x-3&&b.x<x+w+3&&b.y>y-3&&b.y<y+h+3)||cans.some(c=>c.x+c.w+3>x&&x+w+3>c.x&&c.y+c.h+3>y&&y+h+3>c.y))continue;
+      if(balls.some(b=>b.x>x-3&&b.x<x+w+3&&b.y>y-3&&b.y<y+h+3)||cans.some(c=>c.x+c.w+3>x&&x+w+3>c.x&&c.y+c.h+3>y&&y+h+3>c.y)||traps.some(q=>x+w+2>q.x0&&q.x0+q.w0+2>x&&y+h+2>q.y0&&q.y0+q.h0+2>y))continue;
       cans.push({x,y,w,h,dir,shake:0,gone:false});
     }
     for(let t=0;t<1500&&nuts.length<P.nuts;t++){
       const h=nuts.length<P.big?2:1,x=6+Math.floor(Math.random()*(W-12)),y=6+Math.floor(Math.random()*(H-14));
-      if(balls.some(b=>Math.hypot(b.x-x-.5,b.y-y-.5)<3+h+rad(b))||nuts.some(n=>Math.max(Math.abs(n.x-x),Math.abs(n.y-y))<n.h+h+(all<30?4:3))||cans.some(c=>x+h+3>=c.x&&x-h-3<c.x+c.w&&y+h+3>=c.y&&y-h-3<c.y+c.h))continue;
+      if(balls.some(b=>Math.hypot(b.x-x-.5,b.y-y-.5)<3+h+rad(b))||nuts.some(n=>Math.max(Math.abs(n.x-x),Math.abs(n.y-y))<n.h+h+(all<30?4:3))||cans.some(c=>x+h+3>=c.x&&x-h-3<c.x+c.w&&y+h+3>=c.y&&y-h-3<c.y+c.h)||traps.some(q=>x+h+3>=q.x0&&x-h-3<q.x0+q.w0&&y+h+3>=q.y0&&y-h-3<q.y0+q.h0))continue;
       nuts.push({x,y,h,a:Math.random()*3,kind:toolOf(level)==='toro'?(nuts.length%4===3?'vas':'dio'):KINDS[level>50?Math.floor(Math.random()*3):level%3]});
       if(themeOf(level)){const n=nuts[nuts.length-1];if(toolOf(level)!=='toro')n.kind=Math.random()<.5?'dio':'vas';n.a=(Math.random()-.5)*.3;n.skin=themeOf(level).obst[n.kind==='dio'?0:1]}
     }
@@ -463,14 +482,15 @@ const reset=()=>{
       const cover=plates.length<P.covers,long=(P.nuts>6?5:8)+(cover?(all>60?1:2):0),thin=(P.nuts>6?3:4)+(cover?(all>60?2:3):0),side=Math.random()<.5,w=side?long:thin,h=side?thin:long;
       const x=4+Math.floor(Math.random()*(W-8-w)),y=4+Math.floor(Math.random()*(H-10-h));
       if(cover&&balls.some(b=>b.x>x-1&&b.x<x+w+1&&b.y>y-1&&b.y<y+h+1))continue;
-      if(nuts.some(n=>n.x+n.h+2>=x&&n.x-n.h-2<x+w&&n.y+n.h+2>=y&&n.y-n.h-2<y+h)||plates.some(q=>q.x+q.w+2>x&&x+w+2>q.x&&q.y+q.h+2>y&&y+h+2>q.y))continue;
+      if(nuts.some(n=>n.x+n.h+2>=x&&n.x-n.h-2<x+w&&n.y+n.h+2>=y&&n.y-n.h-2<y+h)||plates.some(q=>q.x+q.w+2>x&&x+w+2>q.x&&q.y+q.h+2>y&&y+h+2>q.y)||traps.some(q=>q.x0+q.w0+2>x&&x+w+2>q.x0&&q.y0+q.h0+2>y&&y+h+2>q.y0))continue;
       plates.push({x,y,w,h,cover,shake:0});
     }
-    const worth=(n,q,c)=>n.length+q.length*2+c.length*3;    // ha most kevesebb fért el, marad az előző próbálkozás
-    if(all&&worth(...was)>worth(nuts,plates,cans))[nuts,plates,cans]=was;
+    const worth=(n,q,c,f)=>n.length+q.length*2+c.length*3+f.length*6;    // ha most kevesebb fért el, marad az előző próbálkozás
+    if(all&&worth(...was)>worth(nuts,plates,cans,traps))[nuts,plates,cans,traps]=was;
   }
   TOTAL=(W-2)*(H-2);
   for(const n of nuts){TOTAL-=(2*n.h+1)**2;for(let y=-n.h;y<=n.h;y++)for(let x=-n.h;x<=n.h;x++)grid[(n.y+y)*W+n.x+x]=NUT}
+  for(const q of traps){TOTAL-=q.cells.length;fillTrap(q,NUT)}
   // kapupárok: ax='x' bal–jobb, ax='y' fent–lent; a és b közötti szakasz nyitott
   gates=[...P.gates].map(ax=>{const len=10,a=4+Math.floor(Math.random()*((ax==='x'?H:W)-8-len));return{ax,a,b:a+len,open:true}});
   flashes=[];fallen=[];drawT=0;
@@ -524,7 +544,31 @@ const clock=()=>{
 // melyik konzervben van az (x,y) pont vagy cella
 const canAt=(x,y)=>cans.find(c=>!c.gone&&x>=c.x&&x<c.x+c.w&&y>=c.y&&y<c.y+c.h);
 // nasi vagy paradicsom gurul-e ezen a szinten
-const fruit=b=>cans.length?'A paradicsom':b?(b.skin||SWEETS[b.kind]).a:'A nasi';
+const fruit=b=>cans.length||b&&!b.skin&&!b.kind?'A paradicsom':b?(b.skin||SWEETS[b.kind]).a:'A nasi';
+/* terelőlemez: horog alakú fémfal; a nasi begurul a nyílásán, és egy ideig bent pattog. dir a nyílás iránya (0 jobbra, 1 le, 2 balra, 3 fel), flip a tükrözött változat
+   line: a fal sarokpontjai, cells: a cellái, mouth: a nyílás közepe, mind a bal felső sarkához képest */
+const makeTrap=(dir,flip)=>{
+  const turn=([x,y])=>{if(flip)x=8-x;return dir===1?[x,y]:dir===3?[8-x,7-y]:dir===0?[y,8-x]:[7-y,x]};   // alaphelyzetben lefelé nyílik, 9×8 cella
+  const line=[[3,7],[0,7],[0,0],[8,0],[8,7]].map(turn),cells=[];
+  line.forEach(([x,y],i)=>{
+    if(!i)return cells.push([x,y]);
+    let[a,b]=line[i-1];while(a!==x||b!==y){a+=Math.sign(x-a);b+=Math.sign(y-b);cells.push([a,b])}
+  });
+  return{dir,line,cells,tips:[true,true],mouth:turn([5.5,7]),w:dir%2?9:8,h:dir%2?8:9};
+};
+const fillTrap=(q,v)=>{for(const[x,y]of q.cells)grid[(q.y+y)*W+q.x+x]=v};
+// a lézer és az olló átvágja a fémet: az (x,y) cella kiesik, a lemez ott kettéválik
+const slices=(x,y)=>(toolOf(level)==='lezer'||free())&&!!trapAt(x,y);
+const slice=(x,y)=>{
+  const q=trapAt(x,y),n=q.cells.findIndex(([a,b])=>q.x+a===x&&q.y+b===y);grid[y*W+x]=0;
+  traps=traps.filter(o=>o!==q);
+  for(const[cells,tips]of[[q.cells.slice(0,n),[q.tips[0],false]],[q.cells.slice(n+1),[false,q.tips[1]]]])if(cells.length)traps.push({...q,cells,tips,cut:true});
+  for(let i=0;i<22;i++)puff(x+.5,y+.5,['#fff','#ffe08a','#f5b301','#9fb0c2'][i%4],12);
+  beep(1500,500,.16,'sawtooth',.07);if(!toasts.some(o=>o.s==='Fém átvágva!'))toasts.push({x:x+.5,y:y-1,s:'Fém átvágva!',c:'#3d566f',t:0});
+};
+const trapAt=(x,y)=>traps.find(q=>q.cells.some(([a,b])=>q.x+a===x&&q.y+b===y));
+// igaz, ha a terelőlemez valamelyik cellája mellett igaz a feltétel
+const byTrap=(q,f)=>q.cells.some(([x,y])=>{for(let b=-1;b<2;b++)for(let a=-1;a<2;a++)if(f((q.y+y+b)*W+q.x+x+a))return true;return false});
 // melyik akadály van az (x,y) cellán
 const nutAt=(x,y)=>nuts.find(n=>Math.abs(n.x-x)<=n.h&&Math.abs(n.y-y)<=n.h);
 // diótörő: a feltört dió helyén tészta marad, és pont jár érte
@@ -560,7 +604,7 @@ const settle=()=>{
 // eldönti, merre lépjen tovább a vágó; itt derül ki az is, ha dióba menne
 const choose=()=>{
   const drawing=trail.length>0, steel=(x,y)=>metal[y*W+x]&&at(x,y)===0;
-  const free=d=>{const x=k.x+DX[d],y=k.y+DY[d];return d>=0&&x>=0&&y>=0&&x<W&&y<H&&at(x,y)!==LINE&&(drawing||(at(x,y)!==NUT||breaks(x,y))&&!steel(x,y))};
+  const free=d=>{const x=k.x+DX[d],y=k.y+DY[d];return d>=0&&x>=0&&y>=0&&x<W&&y<H&&at(x,y)!==LINE&&(drawing||(at(x,y)!==NUT||breaks(x,y)||slices(x,y))&&!steel(x,y))};
   let d=-1;
   // vágás közben bármerre mehet; a terítőn a tészta szélén halad, tésztába csak külön nyomásra vág bele, és üres területen csak akkor megy át, ha odaát van tészta
   const may=(q,asked)=>{
@@ -568,7 +612,7 @@ const choose=()=>{
     const x=k.x+DX[q],y=k.y+DY[q];if(at(x,y)!==CUT)return asked;
     if(edge(x,y))return!k.cross||asked||!edge(k.x,k.y);
     if(k.cross&&q===k.dir)return true;
-    return asked&&(k.cross=beyond(k.x,k.y,q)||split());
+    return asked&&(k.cross=beyond(k.x,k.y,q)||!edge(k.x,k.y)||split());   // az üres terítő közepéről bármerre elindulhat
   };
   if(!drawing&&k.cross&&edge(k.x,k.y)&&k.run>0){k.cross=false;k.go=false}   // átért a másik tésztadarabhoz
   while(d<0&&queue.length){
@@ -584,7 +628,8 @@ const choose=()=>{
   }
   k.dir=d;k.nx=k.x+DX[d];k.ny=k.y+DY[d];
   if(at(k.nx,k.ny)===NUT&&breaks(k.nx,k.ny))crack(k.nx,k.ny);
-  if(at(k.nx,k.ny)===NUT){k.moving=false;return lose(canAt(k.nx,k.ny)?'Konzervdobozba vágtál.':nutAt(k.nx,k.ny)?.skin?.m||{dio:'Dióba vágtál.',vas:'Vasba vágtál.',fur:'Fűrészlapba vágtál.'}[nutAt(k.nx,k.ny)?.kind||'dio'],{x:k.x+.5,y:k.y+.5})}
+  if(slices(k.nx,k.ny))slice(k.nx,k.ny);
+  if(at(k.nx,k.ny)===NUT){k.moving=false;return lose(canAt(k.nx,k.ny)?'Konzervdobozba vágtál.':trapAt(k.nx,k.ny)?'Terelőlemezbe vágtál.':nutAt(k.nx,k.ny)?.skin?.m||{dio:'Dióba vágtál.',vas:'Vasba vágtál.',fur:'Fűrészlapba vágtál.'}[nutAt(k.nx,k.ny)?.kind||'dio'],{x:k.x+.5,y:k.y+.5})}
   if(steel(k.nx,k.ny)){k.moving=false;return lose(canAt(k.nx,k.ny)?'Konzervdobozba vágtál.':'Fémlemezbe vágtál.',{x:k.x+.5,y:k.y+.5})}
   k.moving=true;
 };
@@ -616,6 +661,11 @@ const close=(extra=[])=>{
     const q=n.h+1;for(let y=-q;y<=q;y++)for(let x=-q;x<=q;x++)if(at(n.x+x,n.y+y)===0)return true;
     for(let y=-n.h;y<=n.h;y++)for(let x=-n.h;x<=n.h;x++){const i=(n.y+y)*W+n.x+x;grid[i]=CUT;under.push(i)}
     fallen.push({...n,t:0});return false;
+  });
+  traps=traps.filter(q=>{
+    if(byTrap(q,i=>grid[i]===0))return true;
+    fillTrap(q,CUT);for(const[x,y]of q.cells)under.push((q.y+y)*W+q.x+x);
+    fallen.push({...q,t:0});return false;
   });
   // a leeső darabbal a rajta lévő guruló dió is leesik
   rollers=rollers.filter(o=>at(Math.floor(o.x),Math.floor(o.y))!==CUT||(fallen.push({...o,t:0}),false));
@@ -676,9 +726,17 @@ const bounce=(ball,ax)=>{
   let a=Math.atan2(ball.vy,ball.vx), turn=(Math.random()-.5)*.14;
   if(!ball.nut)for(const q of cans){                       // ha a paradicsom nagyjából egy konzerv nyílása felé tart, kicsit ráigazodik
     if(q.gone)continue;
-    const ox=[1,0,-1,0][q.dir],oy=[0,1,0,-1][q.dir],mx=q.x+q.w/2+ox*q.w/2-ball.x,my=q.y+q.h/2+oy*q.h/2-ball.y;
+    const ox=DX2[q.dir],oy=DY2[q.dir],mx=q.x+q.w/2+ox*q.w/2-ball.x,my=q.y+q.h/2+oy*q.h/2-ball.y;
     if(mx*ox+my*oy>-3)continue;                            // a zárt vége felől van
     let t=Math.atan2(my,mx)-a;t=Math.atan2(Math.sin(t),Math.cos(t));if(Math.abs(t)<.45)turn=t;
+  }
+  if(!ball.nut&&!ball.boss)for(const q of traps){           // a terelőlemez nyílására messzebbről is; bent néha elfordul a nyílástól, így tovább marad
+    if(q.cut)continue;
+    const mx=q.x+q.mouth[0]+.5-ball.x,my=q.y+q.mouth[1]+.5-ball.y;
+    const inside=ball.x>q.x&&ball.x<q.x+q.w&&ball.y>q.y&&ball.y<q.y+q.h;
+    if(!inside&&mx*DX2[q.dir]+my*DY2[q.dir]>-2)continue;
+    let t=Math.atan2(my,mx)-a;t=Math.atan2(Math.sin(t),Math.cos(t));
+    if(inside){if(Math.abs(t)<.5&&Math.random()<.7)turn=t>0?t-.8:t+.8}else if(Math.abs(t)<.7)turn=t;
   }
   a+=turn;
   let c=Math.cos(a), s=Math.sin(a);
@@ -725,7 +783,8 @@ const wish=()=>{
 const square=a=>Math.round(a/(Math.PI/2))*Math.PI/2;       // a legközelebbi egyenes irány
 // a hegy új cellába lép; hamis, ha ott meg kell állnia
 const enter=(x,y)=>{
-  const c=at(x,y),cutting=trail.length>0,why=canAt(x,y)?'Konzervdobozba vágtál.':c===NUT?nutAt(x,y)?.skin?.m||'Akadályba vágtál.':c===0&&metal[y*W+x]?'Fémlemezbe vágtál.':
+  if(slices(x,y))slice(x,y);
+  const c=at(x,y),cutting=trail.length>0,why=canAt(x,y)?'Konzervdobozba vágtál.':c===NUT&&trapAt(x,y)?'Terelőlemezbe vágtál.':c===NUT?nutAt(x,y)?.skin?.m||'Akadályba vágtál.':c===0&&metal[y*W+x]?'Fémlemezbe vágtál.':
     c===LINE&&!trail.slice(-5).some(t=>t[0]===x&&t[1]===y)?'Belevágtál a saját vonaladba.':'';
   const hard=why&&!(canAt(x,y)&&c===CUT);
   if(hard){if(cutting)lose(why,{x:k.fx,y:k.fy});return false}
@@ -749,12 +808,12 @@ const freeStep=dt=>{
   const a=Math.floor(x),b=Math.floor(y);
   if(!trail.length&&(a!==k.x||b!==k.y)){                   // a terítőn ugyanaz a szabály, mint a többi eszköznél
     const d=(Math.round(k.h/(Math.PI/2))+5)%4,c=at(a,b);
-    if(c===0&&!k.ok){k.go=false;return}
-    if(c===CUT&&!edge(a,b)&&!k.cross&&!(k.ok&&(k.cross=beyond(k.x,k.y,d)||split()))){k.go=k.ok=false;return}
+    if((c===0||slices(a,b))&&!k.ok){k.go=false;return}
+    if(c===CUT&&!edge(a,b)&&!k.cross&&!(k.ok&&(k.cross=beyond(k.x,k.y,d)||!edge(k.x,k.y)||split()))){k.go=k.ok=false;return}
     if(c===CUT&&k.cross&&edge(a,b)&&!edge(k.x,k.y)){k.x=a;k.y=b;k.fx=a+.5;k.fy=b+.5;k.cross=k.go=k.ok=false;return}
   }
   if(a!==k.x&&b!==k.y){                                    // átlós lépésnél a vonal nem lehet lyukas: a köztes cellát is elvágja
-    const ok=(c,d)=>at(c,d)===0&&!metal[d*W+c]||at(c,d)===CUT,first=ok(a,k.y)||!ok(k.x,b);
+    const ok=(c,d)=>at(c,d)===0&&!metal[d*W+c]||at(c,d)===CUT||slices(c,d),first=ok(a,k.y)||!ok(k.x,b);
     if(!enter(first?a:k.x,first?k.y:b)||state!=='play')return;
   }
   if((a!==k.x||b!==k.y)&&(!enter(a,b)||state!=='play'))return;
@@ -927,6 +986,7 @@ const atomize=(x,y)=>{
     if(!stay)for(let b=-q.h;b<=q.h;b++)for(let a=-q.h;a<=q.h;a++)grid[(q.y+b)*W+q.x+a]=CUT;
     return stay;
   });
+  traps=traps.filter(q=>{const stay=byTrap(q,i=>keep[i]);if(!stay)fillTrap(q,CUT);return stay});
   for(let i=0;i<W*H;i++)if(soft(i)){if(keep[i])grid[i]=0;else{grid[i]=CUT;extra.push(i)}}
   balls=balls.filter(b=>{const ok=b===hero||keep[Math.floor(b.y)*W+Math.floor(b.x)];if(!ok)drops.push({...b,stuck:0,t:0});return ok});
   trail=[];curve=[];queue=[];near=false;if(free())k.h=square(k.h);
@@ -976,6 +1036,7 @@ const wipe=(x,y,z)=>{
   nuts=nuts.filter(q=>{const d=2*q.h+1;if(far(q.x-q.h,q.y-q.h,d,d))return true;for(let b=-q.h;b<=q.h;b++)for(let a=-q.h;a<=q.h;a++)clear(q.x+a,q.y+b);gone(q.x+.5,q.y+.5);return false});
   plates=plates.filter(q=>{if(far(q.x,q.y,q.w,q.h)||at(q.x,q.y)===CUT)return true;for(let b=0;b<q.h;b++)for(let a=0;a<q.w;a++)clear(q.x+a,q.y+b);for(const f of balls)if(f.in===q)f.in=null;gone(q.x+q.w/2,q.y+q.h/2);return false});
   for(const c of cans)if(!c.gone&&!far(c.x,c.y,c.w,c.h)){c.gone=true;for(let b=0;b<c.h;b++)for(let a=0;a<c.w;a++)clear(c.x+a,c.y+b);gone(c.x+c.w/2,c.y+c.h/2)}
+  traps=traps.filter(q=>{if(!q.cells.some(([a,b])=>!far(q.x+a,q.y+b,1,1)))return true;fillTrap(q,0);gone(q.x+q.w/2,q.y+q.h/2);return false});
   rollers=rollers.filter(o=>{if(Math.hypot(o.x-x,o.y-y)>z+o.r)return true;gone(o.x,o.y);return false});
   const left=jams.filter(q=>{if(Math.hypot(q.x-x,q.y-y)>z+q.b)return true;gone(q.x,q.y);return false});
   if(left.length!==jams.length){jams=left;paintJam()}
@@ -1047,7 +1108,7 @@ const win=()=>{
   let after=done+1;if(!test&&!all)while(after<=LEVELS&&isDone(after))after++;
   const shut=after>limit();level=shut?open:after;if(level<=reach())save('level',level);
   const gate=shut&&after<=LEVELS?`\nA következő, ${reach()+1}. szint akkor nyílik meg, ha ezt teljesíted: ${open}. szint.`:'';
-  setTimeout(()=>{card(boss?'Legyőzted!':'Nyertél!',`${stat}\nKövetkezik (cél: ${goalText(level)}): ${tell(level)}${toolOf(level)!==toolOf(done)?` Új eszköz: ${TOOLS[toolOf(level)].n.toLowerCase()}, ${TOOLS[toolOf(level)].d}.`:''}${gate}`,`Tovább: ${level}. szint`,
+  setTimeout(()=>{card(boss?'Legyőzted!':'Nyertél!',`${stat}\nKövetkezik (cél: ${goalText(level)}): ${tell(level)} ${level<7?'Új eszköz':'Eszköz'}: ${TOOLS[toolOf(level)].n.toLowerCase()}${level<7?', '+TOOLS[toolOf(level)].d:''}.${gate}`,`Tovább: ${level}. szint`,
     rec?`Új pontrekord a(z) ${done}. szinten!`:`Rekordod a(z) ${done}. szinten: ${old.p} pont.`,()=>{reset();play()});shine();$('pl').textContent=level+'. szint';$('pm').disabled=false},900);
 };
 // vereség: why az indok, where a robbanás helye (időtúllépésnél nincs)
@@ -1593,6 +1654,22 @@ const drawNut=n=>{
   for(const q of[-1,1])for(let i=-2;i<3;i++){g.moveTo(i*r*.33,q*r*.18);g.quadraticCurveTo(i*r*.33+r*.16,q*r*.4,i*r*.27,q*r*.62)}
   g.stroke();g.restore();
 };
+// terelőlemez: hajlított acélfal szegecsekkel, a két végén figyelmeztető sárga csíkkal
+const drawTrap=q=>{
+  const P=q.cells.map(([x,y])=>[(q.x+x+.5)*S,(q.y+y+.5)*S]),m=g.createLinearGradient(q.x*S,q.y*S,(q.x+q.w)*S,(q.y+q.h)*S);
+  m.addColorStop(0,'#f2f6fa');m.addColorStop(.35,'#9fb0c2');m.addColorStop(.6,'#dbe4ec');m.addColorStop(1,'#73859a');
+  const path=()=>{g.beginPath();g.moveTo(...P[0]);for(const[x,y]of P)g.lineTo(x,y)},stroke=(c,w)=>{g.strokeStyle=c;g.lineWidth=S*w;path();g.stroke()};
+  g.save();g.lineCap='square';g.lineJoin='round';
+  g.save();g.translate(S*.3,S*.4);stroke('rgba(8,16,60,.35)',1);g.restore();
+  stroke('#232d3a',1.06);stroke(m,.7);
+  g.lineCap='butt';
+  const n=P.length;for(const[a,b,tip]of[[P[0],P[1],q.tips[0]],[P[n-1],P[n-2],q.tips[1]]])if(tip&&b){
+    const d=Math.hypot(b[0]-a[0],b[1]-a[1]),x=(b[0]-a[0])/d*S,y=(b[1]-a[1])/d*S;
+    g.lineWidth=S*.7;for(let i=0;i<4;i++){g.strokeStyle=i%2?'#232d3a':'#ffc928';g.beginPath();g.moveTo(a[0]+x*(i*.45-.36),a[1]+y*(i*.45-.36));g.lineTo(a[0]+x*(i*.45+.09),a[1]+y*(i*.45+.09));g.stroke()}
+  }
+  for(const[x,y]of P.filter((_,i)=>q.line.slice(1,4).some(([a,b])=>a===q.cells[i][0]&&b===q.cells[i][1]))){g.fillStyle='#232d3a';g.beginPath();g.arc(x,y,S*.26,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(x-S*.07,y-S*.07,S*.11,0,7);g.fill()}
+  g.restore();
+};
 // guruló dió: piros karika jelzi, hogy mozog
 const drawRoller=o=>{
   if(o.kind)drawBlock({...o,x:o.x-.5,y:o.y-.5,h:o.r>2?2:1,a:o.rot,r:0,nut:false});else drawNut(o);g.strokeStyle='#cf1430';g.lineWidth=S*.22;g.setLineDash([S*.8,S*.55]);g.lineDashOffset=-o.rot*S*2;
@@ -1688,9 +1765,9 @@ const draw=dt=>{
   waves=waves.filter(w=>(w.t+=dt*1.7)<1);
   for(const w of waves){const q=1-(1-w.t)**3;g.globalAlpha=1-w.t;g.fillStyle='rgba(255,190,60,.35)';g.strokeStyle='#ff5a1f';g.lineWidth=S*.7;g.beginPath();g.arc(w.x*S,w.y*S,w.z*S*q,0,7);g.fill();g.stroke();g.globalAlpha=1}
   if(bonus)drawBonus(bonus);
-  nuts.forEach(drawBlock);rollers.forEach(drawRoller);
+  traps.forEach(drawTrap);nuts.forEach(drawBlock);rollers.forEach(drawRoller);
   fallen=fallen.filter(f=>(f.t+=dt*1.8)<1);
-  for(const f of fallen){g.globalAlpha=1-f.t;const y=f.y+f.t*f.t*6,z=1-f.t*.5;if(f.h)drawBlock({...f,y,h:f.h*z});else if(f.kind)drawBlock({...f,x:f.x-.5,y:y-.5,h:(f.r>2?2:1)*z,a:f.rot,r:0,nut:false});else drawNut({...f,y,r:f.r*z});g.globalAlpha=1}
+  for(const f of fallen){g.globalAlpha=1-f.t;const y=f.y+f.t*f.t*6,z=1-f.t*.5;if(f.line)drawTrap({...f,y});else if(f.h)drawBlock({...f,y,h:f.h*z});else if(f.kind)drawBlock({...f,x:f.x-.5,y:y-.5,h:(f.r>2?2:1)*z,a:f.rot,r:0,nut:false});else drawNut({...f,y,r:f.r*z});g.globalAlpha=1}
   if(trail.length&&plan(level).ant)drawAnt(antAt());
   balls.forEach(drawBall);
   for(const q of plates)if(q.cover&&at(q.x,q.y)===0){      // megremeg, amikor alatta koppan a nasi

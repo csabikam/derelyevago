@@ -47,11 +47,12 @@ A kezdőkártyán csúszkával állítható, mekkora legyen minden a pályán (k
   - **turbó:** a vágó és a gyümölcsök is 2× (6 másodpercig) vagy 3× (4 másodpercig) gyorsabbak, az óra nem
   - **ragasztó:** folt marad a helyén 20 másodpercig; amelyik gyümölcs hozzáér, 6 másodpercre beleragad
   - **csípős paprika** (piros korong, csapda): 5 másodpercre minden felgyorsul
-- A vágóeszköz három szintenként változik: **derelyevágó** (alap), **kés** (egyenesen haladva gyorsul), **lézer** (előre mutatja, hova érsz; piros X, ha bukta lenne), **penge** (végig gyors), **olló** (szabadon kanyarodik: amíg nyomod a nyilat, fordul, ha elengeded, egyenesen megy tovább, ferdén is), **diótörő** (feltöri a diókat, a guruló diót is; a vas és a fűrészlap neki is bukta). A kódban: `TOOLS` és `toolOf`.
+- A vágóeszköz minden szinten más, hat szint alatt mindegyik sorra kerül: **derelyevágó** (alap), **kés** (egyenesen haladva gyorsul), **lézer** (előre mutatja, hova érsz; piros X, ha bukta lenne), **penge** (végig gyors), **olló** (szabadon kanyarodik: amíg nyomod a nyilat, fordul, ha elengeded, egyenesen megy tovább, ferdén is), **diótörő** (feltöri a diókat, a guruló diót is; a vas és a fűrészlap neki is bukta). A kódban: `TOOLS` és `ORDER`.
 - **Szuperelemek:** átlagosan minden tizenkettedik bónusz ilyen, nagy arany korong.
   - **atombomba:** a meglévő tészta fele darabokban lerobban; legalább egy nasi megmarad, a többi vele együtt leesik
   - **patkány:** megeszi a nasikat, a diókat és a lekvárt (az utolsó nasiba csak beleharap, az kisebb és lassabb lesz), aztán kiül egy sarokba integetni
   - **gravitációs gomb:** a pálya végéig minden leesik; a nasik és a kerek akadályok a földön csak jobbra-balra gurulnak
+- **Terelőlemez** minden harmadik szinten (3., 6., 9....): horog alakú fémfal. A nasi begurul a nyílásán, és egy ideig bent pattog; ilyenkor érdemes levágni a többit. Ha belevágsz, bukta, kivéve a **lézert** és az **ollót**: azok átvágják a fémet. A kódban: `makeTrap`.
 - **Aknák** a 17. szinttől minden harmadik pályán (60 fölött kettő): ha átmész rajtuk a vágóval, a rajtuk lévő számnak megfelelő sugarú körben minden akadályt lerobbantanak, a tésztát nem.
 - Minden 10. szinten főellenség van: egy óriásparadicsom, amely minden vágástól összemegy, de egyre gyorsabb. Minden sikeres vágás után beszól valamit (a kódban: `TAUNTS`).
 - **Pontok:** a nagyobb szelet többet ér, a hat másodpercen belüli újabb vágás szorzót ad (legfeljebb ×5), a hajszálon múlt vágás +50, és a megmaradt idő is számít.
