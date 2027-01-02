@@ -828,8 +828,8 @@ const BONUS={
   glue:{t:'Ragasztó!',c:'#3f86a8',go(x,y){glues.push({x,y,r:2.6,left:20});dress();paintLayer()}},    // ott marad egy folt, a gyümölcs beleragad
   chili:{t:'Csípős! Gyorsul minden!',c:'#d1142c',bad:true,go(){fx.hot=5;fx.slow=0}}   // csapda
 };
-/* szuperelemek: átlagosan minden huszadik bónusz ilyen; nagyobb, arany korongot kapnak */
-const SUPER_CHANCE=1/20;
+/* szuperelemek: átlagosan minden tizenkettedik bónusz ilyen; nagyobb, arany korongot kapnak */
+const SUPER_CHANCE=1/12;
 BONUS.atom={t:'ATOMBOMBA!',c:'#c98a00',big:true,go(x,y){atomize(x,y)}};
 BONUS.rat={t:'Patkány!',c:'#8a6d5c',big:true,go(x,y){rat={x,y,mode:'run',ate:0,t:0,chew:0,dir:1}}};
 BONUS.grav={t:'Gravitáció!',c:'#c62828',big:true,go(){gravity()}};

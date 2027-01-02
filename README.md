@@ -48,7 +48,7 @@ A kezdőkártyán csúszkával állítható, mekkora legyen minden a pályán (k
   - **ragasztó:** folt marad a helyén 20 másodpercig; amelyik gyümölcs hozzáér, 6 másodpercre beleragad
   - **csípős paprika** (piros korong, csapda): 5 másodpercre minden felgyorsul
 - A vágóeszköz három szintenként változik: **derelyevágó** (alap), **kés** (egyenesen haladva gyorsul), **lézer** (előre mutatja, hova érsz; piros X, ha bukta lenne), **penge** (végig gyors), **olló** (szabadon kanyarodik: amíg nyomod a nyilat, fordul, ha elengeded, egyenesen megy tovább, ferdén is), **diótörő** (feltöri a diókat, a guruló diót is; a vas és a fűrészlap neki is bukta). A kódban: `TOOLS` és `toolOf`.
-- **Szuperelemek:** átlagosan minden huszadik bónusz ilyen, nagy arany korong.
+- **Szuperelemek:** átlagosan minden tizenkettedik bónusz ilyen, nagy arany korong.
   - **atombomba:** a meglévő tészta fele darabokban lerobban; legalább egy nasi megmarad, a többi vele együtt leesik
   - **patkány:** megeszi a nasikat, a diókat és a lekvárt (az utolsó nasiba csak beleharap, az kisebb és lassabb lesz), aztán kiül egy sarokba integetni
   - **gravitációs gomb:** a pálya végéig minden leesik; a nasik és a kerek akadályok a földön csak jobbra-balra gurulnak
